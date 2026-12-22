@@ -283,6 +283,20 @@
           plannerId: 'u2',
           status: 'Consultation',
           createdAt: '2026-08-01'
+        },
+        {
+          id: 'p4',
+          projectCode: 'EV-2026-004',
+          coupleName: 'Yuda Permata & Nabila',
+          weddingDate: '2026-04-12',
+          venueLocation: 'Villa Dago Pakar Garden, Bandung',
+          estimatedPax: 100,
+          clientMaxBudget: 80000000,
+          packageId: 'pkg1',
+          clientId: 'u3',
+          plannerId: 'u2',
+          status: 'Completed',
+          createdAt: '2025-11-10'
         }
       ],
       budgetItems: [
@@ -298,7 +312,12 @@
         // Project EV-2026-901 (Total = 25,500,000 -> Over budget vs 12,000,000)
         { id: 'bi6', projectId: 'p3', vendorId: 'v4', itemName: 'Atelier Kebaya & Suit (Busana Akad & Resepsi)', category: 'MUA_Attire', estimatedCost: 12000000, notes: 'Pilihan langsung klien dari Katalog Vendor' },
         { id: 'bi7', projectId: 'p3', vendorId: 'v6', itemName: 'Harmoni Akustik Band (Full Sound System)', category: 'Entertainment', estimatedCost: 8500000, notes: '4 personel + MC akustik' },
-        { id: 'bi8', projectId: 'p3', vendorId: null, itemName: 'Koordinasi Konsultasi & Survey Venue Awal', category: 'Add_On', estimatedCost: 5000000, notes: 'Biaya survey lokasi & kurasi vendor awal' }
+        { id: 'bi8', projectId: 'p3', vendorId: null, itemName: 'Koordinasi Konsultasi & Survey Venue Awal', category: 'Add_On', estimatedCost: 5000000, notes: 'Biaya survey lokasi & kurasi vendor awal' },
+
+        // Project EV-2026-004 (Completed project for client_yuda, within budget 80,000,000)
+        { id: 'bi9', projectId: 'p4', vendorId: 'v3', itemName: 'Bloom & Rustic Florist — Dekorasi Akad Garden', category: 'Decoration', estimatedCost: 25000000, notes: 'Dekorasi bunga segar outdoor' },
+        { id: 'bi10', projectId: 'p4', vendorId: 'v5', itemName: 'Lumina Cinema & Photo — Dokumentasi Akad & Resepsi', category: 'Photo_Video', estimatedCost: 18000000, notes: 'Full day liputan foto & video' },
+        { id: 'bi11', projectId: 'p4', vendorId: 'v6', itemName: 'Harmoni Akustik Band — Live Music Resepsi', category: 'Entertainment', estimatedCost: 8500000, notes: 'Akustik 3 jam' }
       ],
       payments: [
         {
@@ -333,6 +352,17 @@
           proofRef: 'QRIS-GOPAY-7741290',
           status: 'Pending_Verification',
           date: '2026-08-10'
+        },
+        {
+          id: 'pay4',
+          projectId: 'p4',
+          paymentCode: 'PAY-2026-005',
+          title: 'Pelunasan Penuh Paket Akad & Resepsi',
+          amount: 51500000,
+          method: 'Bank_Transfer',
+          proofRef: 'TRF-BCA-55192011',
+          status: 'Verified',
+          date: '2026-04-05'
         }
       ],
       checklistTasks: [
@@ -350,7 +380,11 @@
 
         // Project EV-2026-901 (0 of 2 completed = 0%)
         { id: 't9', projectId: 'p3', title: 'Konsultasi Awal Kebutuhan Vendor Custom', phase: 'H_Minus_6_Months', assignedTo: 'Wedding_Planner', executionTime: '14:00', dueDate: '2026-08-20', isCompleted: false },
-        { id: 't10', projectId: 'p3', title: 'Penjadwalan Fitting Perdana Atelier Kebaya', phase: 'H_Minus_3_Months', assignedTo: 'Client', executionTime: '11:00', dueDate: '2026-10-24', isCompleted: false }
+        { id: 't10', projectId: 'p3', title: 'Penjadwalan Fitting Perdana Atelier Kebaya', phase: 'H_Minus_3_Months', assignedTo: 'Client', executionTime: '11:00', dueDate: '2026-10-24', isCompleted: false },
+
+        // Project EV-2026-004 (2 of 2 completed = 100%)
+        { id: 't11', projectId: 'p4', title: 'Gladi Bersih & Pengecekan Dekorasi Garden', phase: 'H_Minus_1_Month', assignedTo: 'Wedding_Planner', executionTime: '15:00', dueDate: '2026-04-11', isCompleted: true },
+        { id: 't12', projectId: 'p4', title: 'Prosesi Akad Nikah & Resepsi Taman', phase: 'On_The_Day', assignedTo: 'Wedding_Planner', executionTime: '08:00', dueDate: '2026-04-12', isCompleted: true }
       ],
       vendorReviews: [
         {
@@ -364,73 +398,70 @@
         },
         {
           id: 'rev2',
-          vendorId: 'v2',
-          projectId: 'p1',
-          reviewerName: 'Raka Pratama & Nadya Putri',
+          vendorId: 'v3',
+          projectId: 'p4',
+          reviewerName: 'Yuda Permata',
           rating: 5,
-          comment: 'Sesi food tasting luar biasa memuaskan, seluruh keluarga menyukai menu rendang dan gubukan.',
-          reviewDate: '2026-08-26'
+          comment: 'Rangkaian bunga segar dan dekorasi rustic garden dari Bloom & Rustic sangat rapi dan tepat waktu.',
+          reviewDate: '2026-04-15'
         }
       ]
     };
 
-    // Deep clone helper so app resets cleanly if needed
+    // Deep-cloned Active Database & Application UI State
     let db = JSON.parse(JSON.stringify(initialDB));
 
-    // Application UI & Navigation State
-    let state = {
-      currentUser: null, // null = Login screen
+    const state = {
+      currentUser: null,
       authMode: 'login', // 'login' | 'register'
       prefillLoginUsername: '',
-      activePage: 'Home', // 'Home' | 'Projects' | 'ProjectDetail' | 'Packages' | 'Vendors' | 'Users' | 'MobileView'
+      activePage: 'Home', // Home | Projects | ProjectDetail | Packages | Vendors | Users | MobileView
       selectedProjectId: 'p1',
-      projectDetailTab: 'RAB', // 'RAB' | 'Payments' | 'Checklist'
-      isMobileMode: false, // Toggle between Desktop Web and Interactive Mobile Device Simulator
-      mobileSubTab: 'Checklist', // 'Checklist' | 'Calculator'
+      projectDetailTab: 'RAB', // RAB | Payments | Checklist | Reviews
+      projectStatusFilter: 'All',
+      vendorCategoryFilter: 'All',
+      vendorSearchQuery: '',
+      isMobileMode: false,
+      mobileDrawerOpen: false,
+      mobileSubTab: 'Checklist', // Checklist | Calculator
       mobileProjectFilter: 'p1',
       mobileSearchQuery: '',
       mobileSimPax: 100,
       mobileSimTier: 'Intimate',
-      mobileSimResult: { total: 30000000, perPax: 300000 },
-      // Filters
-      vendorCategoryFilter: 'All',
-      projectStatusFilter: 'All',
-      mobileDrawerOpen: false
+      mobileSimResult: { total: 30000000, perPax: 300000 }
     };
 
     /*************************************************************************
-     * UI FEEDBACK HELPERS (TOAST & CUSTOM CONFIRMATION MODAL)
+     * UI FEEDBACK UTILITIES (TOASTS, MODALS, BADGES & CALCULATIONS)
      *************************************************************************/
 
-    function showToast(message, type = 'success') {
+    function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const id = 'toast-' + Date.now();
+      if (!container) return;
+
       const styles = {
-        success: 'bg-ev-green text-white border-emerald-700',
-        error: 'bg-ev-danger text-white border-red-800',
-        warning: 'bg-amber-600 text-white border-amber-700',
-        info: 'bg-ev-navy text-white border-blue-900'
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-red-900 text-white border-red-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        info: 'bg-ev-maroonDark text-white border-rose-800'
       };
       const icons = {
-        success: 'fa-circle-check',
-        error: 'fa-circle-xmark',
-        warning: 'fa-triangle-exclamation',
-        info: 'fa-circle-info'
+        success: 'fa-circle-check text-emerald-300',
+        error: 'fa-circle-xmark text-red-300',
+        warning: 'fa-triangle-exclamation text-amber-300',
+        info: 'fa-circle-info text-rose-200'
       };
+
       const toast = document.createElement('div');
-      toast.id = id;
-      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium fade-in ${styles[type] || styles.info}`;
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium fade-in ${styles[type] || styles.info}`;
       toast.innerHTML = `
         <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
         <span class="flex-1 leading-snug">${message}</span>
-        <button onclick="document.getElementById('${id}')?.remove()" class="opacity-80 hover:opacity-100 text-xs ml-2">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white ml-1"><i class="fa-solid fa-xmark"></i></button>
       `;
       container.appendChild(toast);
       setTimeout(() => {
-        const el = document.getElementById(id);
-        if (el) el.remove();
+        if (toast.parentElement) toast.remove();
       }, 4200);
     }
 
@@ -460,16 +491,20 @@
       const modal = document.getElementById('app-modal');
       const box = document.getElementById('app-modal-box');
       box.innerHTML = `
-        <div class="bg-ev-maroonDark text-white px-6 py-4 flex items-center justify-between">
-          <h3 class="font-serif text-lg font-semibold tracking-wide">${title}</h3>
-          <button onclick="closeModal()" class="text-rose-200 hover:text-white transition p-1">
-            <i class="fa-solid fa-xmark text-lg"></i>
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+          <h3 class="font-serif text-lg font-bold text-gray-900">${title}</h3>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200/70 flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
         <div class="p-6 max-h-[75vh] overflow-y-auto">
           ${bodyHTML}
         </div>
-        ${footerHTML ? `<div class="bg-gray-50 px-6 py-3.5 border-t border-gray-200 flex justify-end gap-2.5">${footerHTML}</div>` : ''}
+        ${footerHTML ? `
+          <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2.5">
+            ${footerHTML}
+          </div>
+        ` : ''}
       `;
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -477,42 +512,12 @@
 
     function closeModal() {
       const modal = document.getElementById('app-modal');
+      if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    /*************************************************************************
-     * MENDIX CALCULATED ATTRIBUTES & MICROFLOW BUSINESS LOGIC
-     *************************************************************************/
-
-    // Calculated Attributes for WeddingProject (DS_Project_CalculateMetrics)
-    function getProjectMetrics(project) {
-      const items = db.budgetItems.filter(bi => bi.projectId === project.id);
-      const totalAllocatedCost = items.reduce((sum, item) => sum + Number(item.estimatedCost || 0), 0);
-      const remainingBudget = Number(project.clientMaxBudget || 0) - totalAllocatedCost;
-      const isOverBudget = totalAllocatedCost > Number(project.clientMaxBudget || 0);
-
-      const projectPayments = db.payments.filter(p => p.projectId === project.id);
-      const totalPaidAmount = projectPayments
-        .filter(p => p.status === 'Verified')
-        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
-
-      const tasks = db.checklistTasks.filter(t => t.projectId === project.id);
-      const completedTasks = tasks.filter(t => t.isCompleted).length;
-      const checklistProgress = tasks.length === 0 ? 0 : Math.round((completedTasks / tasks.length) * 100);
-
-      return {
-        totalAllocatedCost,
-        remainingBudget,
-        isOverBudget,
-        totalPaidAmount,
-        checklistProgress,
-        completedTasks,
-        totalTasks: tasks.length
-      };
-    }
-
-    // Role-based visible projects (XPath Security Constraint simulation)
+    // Mendix XPath Row-Level Security Filter for WeddingProject
     function getVisibleProjects() {
       if (!state.currentUser) return [];
       if (state.currentUser.role === 'Client') {
@@ -521,67 +526,94 @@
       return db.projects;
     }
 
-    function getRoleBadge(role) {
-      const map = {
-        Admin: 'bg-ev-crimson text-white border-rose-800',
-        Planner: 'bg-ev-navy text-white border-blue-900',
-        Client: 'bg-emerald-700 text-white border-emerald-800'
+    // Dynamic Calculation of TotalAllocatedCost, RemainingBudget, IsOverBudget, TotalPaidAmount & CheckListProgress
+    function getProjectMetrics(project) {
+      const items = db.budgetItems.filter(bi => bi.projectId === project.id);
+      const totalAllocatedCost = items.reduce((sum, item) => sum + (Number(item.estimatedCost) || 0), 0);
+      const remainingBudget = (Number(project.clientMaxBudget) || 0) - totalAllocatedCost;
+      const isOverBudget = totalAllocatedCost > (Number(project.clientMaxBudget) || 0);
+
+      const verifiedPayments = db.payments.filter(pay => pay.projectId === project.id && pay.status === 'Verified');
+      const totalPaidAmount = verifiedPayments.reduce((sum, pay) => sum + (Number(pay.amount) || 0), 0);
+
+      const tasks = db.checklistTasks.filter(t => t.projectId === project.id);
+      const completedTasks = tasks.filter(t => t.isCompleted).length;
+      const checklistProgress = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+
+      return {
+        totalAllocatedCost,
+        remainingBudget,
+        isOverBudget,
+        totalPaidAmount,
+        totalTasks: tasks.length,
+        completedTasks,
+        checklistProgress
       };
-      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[role] || 'bg-gray-600 text-white'}">${role}</span>`;
     }
 
     function getStatusBadge(status) {
       const map = {
-        Consultation: 'bg-amber-50 text-amber-800 border-amber-300',
-        Planning: 'bg-blue-50 text-blue-800 border-blue-300',
-        On_Going: 'bg-purple-50 text-purple-800 border-purple-300',
-        Completed: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+        Consultation: 'bg-amber-50 text-amber-800 border-amber-200',
+        Planning: 'bg-blue-50 text-blue-800 border-blue-200',
+        On_Going: 'bg-purple-50 text-purple-800 border-purple-200',
+        Completed: 'bg-emerald-50 text-emerald-800 border-emerald-200',
         Cancelled: 'bg-gray-100 text-gray-600 border-gray-300'
       };
-      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || 'bg-gray-100 text-gray-700'}">${status.replace('_', ' ')}</span>`;
+      const cls = map[status] || 'bg-gray-100 text-gray-700 border-gray-200';
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${cls}">${status.replace('_', ' ')}</span>`;
     }
 
-    function getPaymentStatusBadge(status) {
+    function getPaymentBadge(status) {
       const map = {
-        Verified: 'bg-emerald-50 text-ev-green border-emerald-300',
-        Pending_Verification: 'bg-amber-50 text-amber-800 border-amber-300',
-        Rejected: 'bg-red-50 text-ev-danger border-red-300'
+        Pending_Verification: 'bg-amber-50 text-amber-800 border-amber-200',
+        Verified: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        Rejected: 'bg-red-50 text-red-800 border-red-200'
       };
-      const labels = {
-        Verified: 'Verified',
-        Pending_Verification: 'Pending Verification',
-        Rejected: 'Rejected'
-      };
-      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || ''}">${labels[status] || status}</span>`;
+      const cls = map[status] || 'bg-gray-100 text-gray-700 border-gray-200';
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${cls}">${status.replace('_', ' ')}</span>`;
     }
 
-    /*************************************************************************
-     * AUTHENTICATION & NAVIGATION ACTIONS
-     *************************************************************************/
+    function getRoleBadge(role) {
+      const map = {
+        Admin: 'bg-rose-900 text-rose-100 border-rose-700',
+        Planner: 'bg-ev-navy text-blue-100 border-blue-700',
+        Client: 'bg-ev-cream text-ev-maroonDark border-ev-creamBorder'
+      };
+      const label = role === 'Admin' ? 'Administrator' : role === 'Planner' ? 'WeddingPlanner' : 'Client';
+      return `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${map[role] || ''}">${label}</span>`;
+    }
 
-    function loginWithCredentials(username, password) {
-      const user = db.users.find(u => u.username.toLowerCase() === username.trim().toLowerCase());
-      if (!user || user.password !== password) {
-        showToast('Username atau password tidak sesuai. Silakan periksa kembali atau daftar akun baru.', 'error');
+    function loginWithCredentials(usernameInput, passwordInput) {
+      const uname = (usernameInput || '').trim().toLowerCase();
+      const user = db.users.find(u => u.username.toLowerCase() === uname && u.password === passwordInput);
+
+      if (!user) {
+        showToast('Username atau password tidak sesuai. Silakan periksa kembali.', 'error');
         return;
       }
       if (!user.active) {
-        showToast('Akun dinonaktifkan oleh Administrator.', 'error');
+        showToast('Akun Anda sedang dinonaktifkan oleh Administrator.', 'error');
         return;
       }
+
       state.currentUser = user;
-      // Match Mendix Navigation: Dashboard_Home is only for Admin & Planner; Client lands on Proyek Pernikahan
-      state.activePage = user.role === 'Client' ? 'Projects' : 'Home';
-      state.mobileSubTab = user.role === 'Client' ? 'Calculator' : 'Checklist';
+      state.prefillLoginUsername = '';
       state.isMobileMode = false;
       state.mobileDrawerOpen = false;
 
-      // Default selected project for Client role
-      const visible = getVisibleProjects();
-      if (visible.length > 0) {
-        state.selectedProjectId = visible[0].id;
-        state.mobileProjectFilter = visible[0].id;
+      if (user.role === 'Client') {
+        state.activePage = 'Projects';
+        const clientProjects = getVisibleProjects();
+        if (clientProjects.length > 0) {
+          state.selectedProjectId = clientProjects[0].id;
+          state.mobileProjectFilter = clientProjects[0].id;
+        }
+      } else {
+        state.activePage = 'Home';
+        state.selectedProjectId = db.projects[0]?.id || 'p1';
+        state.mobileProjectFilter = db.projects[0]?.id || 'p1';
       }
+
       showToast(`Selamat datang, ${user.fullName} (${user.role})`, 'success');
       render();
     }
@@ -683,7 +715,7 @@
      * CORE MENDIX MICROFLOWS
      *************************************************************************/
 
-    // 1. MICROFLOW: ACT_Project_CreateAndSeedRAB
+    // 1. MICROFLOW: ACT_Project_SaveAndInit
     function openNewProjectModal() {
       const clientUsers = db.users.filter(u => u.role === 'Client');
       const activePackages = db.packages.filter(p => p.isActive);
@@ -763,7 +795,6 @@
       const clientId = document.getElementById('np-client').value;
       const packageId = document.getElementById('np-package').value || null;
 
-      // Auto-generate ProjectCode EV-2026-XXX
       const nextNum = String(db.projects.length + 1).padStart(3, '0');
       const projectCode = `EV-2026-${nextNum}`;
       const newProjectId = 'p' + Date.now();
@@ -785,7 +816,6 @@
 
       db.projects.unshift(newProject);
 
-      // Seed initial RAB item if package selected
       if (packageId) {
         const pkg = db.packages.find(p => p.id === packageId);
         if (pkg) {
@@ -801,7 +831,6 @@
         }
       }
 
-      // Seed initial standard checklist task
       db.checklistTasks.push({
         id: 't' + Date.now(),
         projectId: newProjectId,
@@ -818,7 +847,7 @@
       openProjectDetail(newProjectId, 'RAB');
     }
 
-    // 2. MICROFLOW: ACT_BudgetItem_Add & Delete
+    // 2. MICROFLOW: ACT_BudgetItem_SaveAndRecalculate & DeleteAndRecalculate
     function openAddBudgetItemModal(projectId) {
       const bodyHTML = `
         <form id="add-rab-form" onsubmit="submitAddBudgetItem(event, '${projectId}')" class="space-y-4">
@@ -912,7 +941,7 @@
       });
     }
 
-    // 3. MICROFLOW: ACT_Payment_Submit & ACT_Payment_Verify
+    // 3. MICROFLOW: ACT_Payment_Save & ACT_Payment_Verify
     function openAddPaymentModal(projectId) {
       const bodyHTML = `
         <form id="add-payment-form" onsubmit="submitAddPayment(event, '${projectId}')" class="space-y-4">
@@ -984,7 +1013,7 @@
       render();
     }
 
-    // 4. MICROFLOW: ACT_Checklist_Toggle & AddTask
+    // 4. MICROFLOW: ACT_Checklist_ToggleAndCalc & ACT_ChecklistTask_Save
     function toggleChecklistTask(taskId) {
       const task = db.checklistTasks.find(t => t.id === taskId);
       if (!task) return;
@@ -1068,7 +1097,7 @@
       render();
     }
 
-    // 5. MICROFLOW: Master Package CRUD + ACT_MasterPackage_Delete Prevention (Admin Only)
+    // 5. MICROFLOW: Master Package CRUD (Strictly Administrator Only per Package_NewEdit Security)
     function openPackageModal(pkgId = null) {
       if (state.currentUser?.role !== 'Admin') {
         showToast('Akses ditolak: Hanya Administrator yang dapat mengelola Master Paket.', 'error');
@@ -1164,44 +1193,7 @@
       });
     }
 
-    function selectPackageForClient(pkgId) {
-      const pkg = db.packages.find(p => p.id === pkgId);
-      if (!pkg) return;
-
-      const nextNum = String(db.projects.length + 1).padStart(3, '0');
-      const projectCode = `EV-2026-${nextNum}`;
-      const newProjectId = 'p' + Date.now();
-
-      db.projects.unshift({
-        id: newProjectId,
-        projectCode,
-        coupleName: state.currentUser.fullName,
-        weddingDate: '2027-03-14',
-        venueLocation: 'Akan Dikonfirmasi Bersama Planner',
-        estimatedPax: pkg.maxPax,
-        clientMaxBudget: pkg.baseFee,
-        packageId: pkg.id,
-        clientId: state.currentUser.id,
-        plannerId: 'u2',
-        status: 'Consultation',
-        createdAt: new Date().toISOString().slice(0, 10)
-      });
-
-      db.budgetItems.push({
-        id: 'bi' + Date.now(),
-        projectId: newProjectId,
-        vendorId: null,
-        itemName: `Jasa Perencanaan Paket ${pkg.name}`,
-        category: 'Planning_Fee',
-        estimatedCost: pkg.baseFee,
-        notes: `Dipilih langsung oleh Client dari Katalog Paket (${pkg.tier})`
-      });
-
-      showToast(`Paket "${pkg.name}" dipilih! Proyek ${projectCode} berhasil dibuat.`, 'success');
-      openProjectDetail(newProjectId, 'RAB');
-    }
-
-    // 6. MICROFLOW: Vendor CRUD + ACT_Vendor_Delete Prevention + Client "+ Pilih Vendor"
+    // 6. MICROFLOW: Vendor CRUD (Strictly Administrator Only per Vendor_NewEdit & ACT_Vendor_OpenNew Security)
     function openVendorModal(vendorId = null) {
       if (state.currentUser?.role !== 'Admin') {
         showToast('Akses ditolak: Hanya Administrator yang dapat menambah atau mengubah Vendor.', 'error');
@@ -1301,12 +1293,12 @@
       });
     }
 
-    // Client Action: "+ Pilih Vendor" -> Auto-add to Client's custom project RAB
+    // Client Action: "+ Pilih Vendor" -> ACT_Client_AddVendorToProject
     function addVendorToClientDraft(vendorId) {
       const vendor = db.vendors.find(v => v.id === vendorId);
       if (!vendor) return;
 
-      const userProjects = db.projects.filter(p => p.clientId === state.currentUser.id);
+      const userProjects = db.projects.filter(p => p.clientId === state.currentUser.id && p.status !== 'Completed' && p.status !== 'Cancelled');
       let targetProject = userProjects.find(p => p.packageId === null) || userProjects[0];
 
       if (!targetProject) {
@@ -1342,12 +1334,135 @@
       openProjectDetail(targetProject.id, 'RAB');
     }
 
-    // 7. VENDOR REVIEWS MODAL & SUBMISSION
+    // 7. VENDOR REVIEWS MODAL & SUBMISSION (XPath: Only Completed Projects & Chosen Vendors)
+    function getClientCompletedProjectsWithVendors(clientId) {
+      return db.projects.filter(p => p.clientId === clientId && p.status === 'Completed');
+    }
+
+    function getProjectChosenVendors(projectId) {
+      const vendorIds = [...new Set(
+        db.budgetItems
+          .filter(bi => bi.projectId === projectId && bi.vendorId)
+          .map(bi => bi.vendorId)
+      )];
+      return db.vendors.filter(v => vendorIds.includes(v.id));
+    }
+
+    function openAddVendorReviewModal(defaultProjectId = null, defaultVendorId = null) {
+      if (state.currentUser?.role !== 'Client') {
+        showToast('Hanya Client yang dapat menambahkan ulasan vendor.', 'error');
+        return;
+      }
+
+      const completedProjects = getClientCompletedProjectsWithVendors(state.currentUser.id);
+      if (completedProjects.length === 0) {
+        showToast('Ulasan hanya dapat ditambahkan apabila proyek pernikahan Anda sudah berstatus Completed.', 'warning');
+        return;
+      }
+
+      let selectedProj = completedProjects.find(p => p.id === defaultProjectId);
+      if (!selectedProj && defaultVendorId) {
+        selectedProj = completedProjects.find(p =>
+          getProjectChosenVendors(p.id).some(v => v.id === defaultVendorId)
+        );
+      }
+      if (!selectedProj) selectedProj = completedProjects[0];
+
+      const chosenVendors = getProjectChosenVendors(selectedProj.id);
+
+      const bodyHTML = `
+        <form id="vendor-review-modal-form" onsubmit="submitVendorReview(event)" class="space-y-4">
+          <div class="bg-ev-cream border border-ev-creamBorder rounded-lg p-3 text-xs text-amber-950 flex items-start gap-2.5">
+            <i class="fa-solid fa-shield-check text-ev-crimson mt-0.5"></i>
+            <div>
+              <strong>Validasi XPath Mendix:</strong> Pilihan proyek dibatasi hanya untuk pernikahan berstatus <strong>Completed</strong> dan daftar vendor dibatasi hanya untuk vendor yang dipilih dalam RAB proyek Anda.
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-2 sm:gap-4">
+            <label class="sm:col-span-4 text-xs font-bold text-gray-700">Rating score *</label>
+            <div class="sm:col-span-8">
+              <select id="rev-rating" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-ev-crimson outline-none">
+                <option value="5">5 — Sangat Memuaskan (★★★★★)</option>
+                <option value="4">4 — Baik & Profesional (★★★★☆)</option>
+                <option value="3">3 — Cukup Baik (★★★☆☆)</option>
+                <option value="2">2 — Kurang Memuaskan (★★☆☆☆)</option>
+                <option value="1">1 — Tidak Memuaskan (★☆☆☆☆)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-2 sm:gap-4">
+            <label class="sm:col-span-4 text-xs font-bold text-gray-700">Review comment *</label>
+            <div class="sm:col-span-8">
+              <input type="text" id="rev-comment" required placeholder="Tuliskan ulasan pengalaman layanan vendor..." class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-ev-crimson outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-2 sm:gap-4">
+            <label class="sm:col-span-4 text-xs font-bold text-gray-700">Vendor *</label>
+            <div class="sm:col-span-8">
+              <select id="rev-vendor" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-ev-crimson outline-none">
+                ${chosenVendors.length === 0
+                  ? `<option value="">-- Tidak ada vendor terdaftar pada RAB proyek ini --</option>`
+                  : chosenVendors.map(v => `
+                      <option value="${v.id}" ${v.id === defaultVendorId ? 'selected' : ''}>
+                        ${v.vendorCode} — ${v.name} (${v.category.replace('_', ' ')})
+                      </option>
+                    `).join('')
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 sm:items-center gap-2 sm:gap-4">
+            <label class="sm:col-span-4 text-xs font-bold text-gray-700">Wedding project *</label>
+            <div class="sm:col-span-8">
+              <select id="rev-project" required onchange="onReviewProjectChange(this.value)" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-ev-crimson outline-none">
+                ${completedProjects.map(p => `
+                  <option value="${p.id}" ${p.id === selectedProj.id ? 'selected' : ''}>
+                    ${p.projectCode} — ${p.coupleName} (Completed)
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+          </div>
+        </form>
+      `;
+
+      const footerHTML = `
+        <button type="submit" form="vendor-review-modal-form" class="px-5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition">
+          Save
+        </button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-sm font-medium text-gray-700 transition">
+          Cancel
+        </button>
+      `;
+
+      openModal('Edit Vendor Review', bodyHTML, footerHTML);
+    }
+
+    function onReviewProjectChange(projectId) {
+      const vendorSelect = document.getElementById('rev-vendor');
+      if (!vendorSelect) return;
+      const chosenVendors = getProjectChosenVendors(projectId);
+      vendorSelect.innerHTML = chosenVendors.length === 0
+        ? `<option value="">-- Tidak ada vendor terdaftar pada RAB proyek ini --</option>`
+        : chosenVendors.map(v => `
+            <option value="${v.id}">${v.vendorCode} — ${v.name} (${v.category.replace('_', ' ')})</option>
+          `).join('');
+    }
+
     function openVendorReviewsModal(vendorId) {
       const vendor = db.vendors.find(v => v.id === vendorId);
       if (!vendor) return;
       const reviews = db.vendorReviews.filter(r => r.vendorId === vendorId);
-      const canReview = state.currentUser.role === 'Client';
+      const isClient = state.currentUser.role === 'Client';
+      const eligibleCompletedProject = isClient
+        ? getClientCompletedProjectsWithVendors(state.currentUser.id).find(p =>
+            getProjectChosenVendors(p.id).some(v => v.id === vendorId)
+          )
+        : null;
 
       const bodyHTML = `
         <div class="space-y-4">
@@ -1365,60 +1480,68 @@
           <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
             ${reviews.length === 0
               ? `<p class="text-sm text-gray-500 italic text-center py-4">Belum ada ulasan untuk vendor ini.</p>`
-              : reviews.map(r => `
-                <div class="border border-gray-200 rounded-lg p-3.5 bg-white">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-gray-900">${r.reviewerName}</span>
-                    <span class="text-xs text-amber-500 font-semibold">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+              : reviews.map(r => {
+                const proj = db.projects.find(p => p.id === r.projectId);
+                return `
+                  <div class="border border-gray-200 rounded-lg p-3.5 bg-white">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-gray-900">${r.reviewerName} ${proj ? `<span class="font-mono text-[11px] font-normal text-gray-500">(${proj.projectCode})</span>` : ''}</span>
+                      <span class="text-xs text-amber-500 font-semibold">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                    </div>
+                    <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">"${r.comment}"</p>
+                    <div class="text-[11px] text-gray-400 mt-1.5">${formatDateID(r.reviewDate)}</div>
                   </div>
-                  <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">"${r.comment}"</p>
-                  <div class="text-[11px] text-gray-400 mt-1.5">${formatDateID(r.reviewDate)}</div>
-                </div>
-              `).join('')
+                `;
+              }).join('')
             }
           </div>
 
-          ${canReview ? `
-            <form id="review-form" onsubmit="submitVendorReview(event, '${vendorId}')" class="border-t border-gray-200 pt-4 space-y-3">
-              <div class="text-xs font-bold uppercase tracking-wider text-ev-crimson">Tulis Ulasan Pengalaman Anda</div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Rating Bintang *</label>
-                  <select id="rev-rating" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white">
-                    <option value="5">5 - Sangat Memuaskan</option>
-                    <option value="4">4 - Baik & Profesional</option>
-                    <option value="3">3 - Cukup</option>
-                    <option value="2">2 - Kurang</option>
-                    <option value="1">1 - Buruk</option>
-                  </select>
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs font-semibold text-gray-700 mb-1">Komentar Ulasan *</label>
-                  <input type="text" id="rev-comment" required placeholder="Bagikan kualitas layanan vendor ini..." class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-                </div>
+          ${isClient ? (
+            eligibleCompletedProject ? `
+              <div class="border-t border-gray-200 pt-4 flex items-center justify-between gap-3">
+                <span class="text-xs text-gray-600">Proyek <strong>${eligibleCompletedProject.projectCode}</strong> sudah Completed.</span>
+                <button type="button" onclick="openAddVendorReviewModal('${eligibleCompletedProject.id}', '${vendorId}')" class="px-4 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition">
+                  <i class="fa-solid fa-plus mr-1.5"></i>Tambah Ulasan
+                </button>
               </div>
-              <div class="flex justify-end">
-                <button type="submit" class="px-4 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold">Kirim Ulasan</button>
+            ` : `
+              <div class="border-t border-gray-200 pt-3 text-xs text-gray-500 italic">
+                <i class="fa-solid fa-circle-info mr-1 text-ev-navy"></i>Ulasan hanya dapat ditambahkan apabila Anda memilih vendor ini dan status proyek pernikahan sudah <strong>Completed</strong>.
               </div>
-            </form>
-          ` : ''}
+            `
+          ) : ''}
         </div>
       `;
 
       openModal(`Ulasan & Rating Vendor`, bodyHTML, `<button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-100">Tutup</button>`);
     }
 
-    function submitVendorReview(e, vendorId) {
+    function submitVendorReview(e) {
       e.preventDefault();
       const rating = Number(document.getElementById('rev-rating').value);
       const comment = document.getElementById('rev-comment').value.trim();
+      const vendorId = document.getElementById('rev-vendor').value;
+      const projectId = document.getElementById('rev-project').value;
+
+      const project = db.projects.find(p => p.id === projectId);
+      if (!project || project.clientId !== state.currentUser.id || project.status !== 'Completed') {
+        showToast('Validasi gagal: Proyek pernikahan harus berstatus Completed.', 'error');
+        return;
+      }
+
+      const allowedVendors = getProjectChosenVendors(projectId);
+      if (!vendorId || !allowedVendors.some(v => v.id === vendorId)) {
+        showToast('Validasi gagal: Pilih vendor yang terdaftar pada proyek pernikahan Anda.', 'error');
+        return;
+      }
+
       const vendor = db.vendors.find(v => v.id === vendorId);
       if (!vendor) return;
 
       db.vendorReviews.unshift({
         id: 'rev' + Date.now(),
         vendorId,
-        projectId: state.selectedProjectId,
+        projectId,
         reviewerName: state.currentUser.fullName,
         rating,
         comment,
@@ -1429,12 +1552,17 @@
       const avg = vReviews.reduce((s, r) => s + r.rating, 0) / vReviews.length;
       vendor.rating = Math.round(avg * 10) / 10;
 
-      showToast('Terima kasih! Ulasan vendor berhasil disimpan.', 'success');
-      openVendorReviewsModal(vendorId);
+      closeModal();
+      showToast(`Terima kasih! Ulasan untuk ${vendor.name} berhasil disimpan.`, 'success');
+      render();
     }
 
-    // 8. ADMIN USER MANAGEMENT
+    // 8. ADMIN USER MANAGEMENT (ACT_UserProfile_Save)
     function openUserModal(userId = null) {
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat mengelola akun.', 'error');
+        return;
+      }
       const u = userId ? db.users.find(x => x.id === userId) : null;
       const bodyHTML = `
         <form id="user-form" onsubmit="submitUserForm(event, '${userId || ''}')" class="space-y-4">
@@ -1463,7 +1591,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Password Akun *</label>
-              <input type="text" id="usr-password" required value="${u ? u.password : 'EternalVow#2026'}" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono" />
+              <input type="text" id="usr-password" required value="${u ? u.password : ''}" placeholder="Password akun" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono" />
             </div>
           </div>
         </form>
@@ -1519,7 +1647,7 @@
       render();
     }
 
-    // 9. MOBILE NANOFLOW: NFT_Mobile_CalcEstimate
+    // 9. MOBILE NANOFLOW: NFT_Mobile_CalcEstimate (Intimate = pax * 300.000, Classic = pax * 350.000)
     function runMobileBudgetCalc() {
       const paxInput = document.getElementById('mob-pax-input');
       const tierRadio = document.querySelector('input[name="mob-tier-radio"]:checked');
@@ -1529,7 +1657,6 @@
       state.mobileSimPax = pax;
       state.mobileSimTier = tier;
 
-      // Exact rate per pax: Intimate = Rp 300.000/pax, Classic = Rp 350.000/pax
       const ratePerPax = tier === 'Classic' ? 350000 : 300000;
       const total = pax * ratePerPax;
       state.mobileSimResult = { total, perPax: ratePerPax };
@@ -1698,17 +1825,10 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
-              ${state.currentUser.role !== 'Client' ? `
-                <button onclick="openNewProjectModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
-                  <i class="fa-solid fa-plus"></i>
-                  <span>Buat Proyek Baru</span>
-                </button>
-              ` : `
-                <button onclick="navigateTo('Packages')" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
-                  <i class="fa-solid fa-box-open"></i>
-                  <span>Pilih Paket Pernikahan</span>
-                </button>
-              `}
+              <button onclick="openNewProjectModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>Buat Proyek Baru</span>
+              </button>
             </div>
           </div>
 
@@ -1717,7 +1837,7 @@
             <div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Proyek Aktif</span>
-                <span class="w-8 h-8 rounded-lg bg-rose-50 text-ev-crimson flex items-center justify-center"><i class="fa-solid fa-rings-wedding fa-heart"></i></span>
+                <span class="w-8 h-8 rounded-lg bg-rose-50 text-ev-crimson flex items-center justify-center"><i class="fa-solid fa-heart"></i></span>
               </div>
               <div class="text-3xl font-bold text-gray-900 mt-3">${activeProjects.length}</div>
               <div class="text-xs text-gray-500 mt-1">Status non-Cancelled berjalan</div>
@@ -1753,7 +1873,6 @@
 
           <!-- Split Grid: Active Projects (Left 8 cols) & Upcoming Checklist Deadlines (Right 4 cols) -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Left 8 Cols -->
             <div class="lg:col-span-8 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <div>
@@ -1797,7 +1916,6 @@
               </div>
             </div>
 
-            <!-- Right 4 Cols -->
             <div class="lg:col-span-4 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
               <div class="px-5 py-4 border-b border-gray-200">
                 <h2 class="font-serif text-lg font-bold text-gray-900">Upcoming Checklist Deadlines</h2>
@@ -1874,41 +1992,44 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 text-sm">
-                ${visibleProjects.map(p => {
-                  const m = getProjectMetrics(p);
-                  const pkg = db.packages.find(x => x.id === p.packageId);
-                  return `
-                    <tr class="${m.isOverBudget ? 'bg-ev-overBg' : 'hover:bg-gray-50'} transition">
-                      <td class="py-4 px-4 font-mono text-xs font-bold text-ev-crimson whitespace-nowrap">${p.projectCode}</td>
-                      <td class="py-4 px-4">
-                        <div class="font-bold text-gray-900">${p.coupleName}</div>
-                        <div class="text-xs text-gray-500">${p.estimatedPax} Pax</div>
-                      </td>
-                      <td class="py-4 px-4">
-                        <div class="font-medium text-gray-800">${formatDateID(p.weddingDate)}</div>
-                        <div class="text-xs text-gray-500 truncate max-w-[200px]">${p.venueLocation}</div>
-                      </td>
-                      <td class="py-4 px-4 text-xs text-gray-700">${pkg ? pkg.name : '<span class="italic text-gray-500">Custom Package</span>'}</td>
-                      <td class="py-4 px-4 font-medium text-gray-800 whitespace-nowrap">${formatIDR(p.clientMaxBudget)}</td>
-                      <td class="py-4 px-4 whitespace-nowrap">
-                        <div class="font-bold ${m.isOverBudget ? 'text-ev-overText' : 'text-gray-900'}">${formatIDR(m.totalAllocatedCost)}</div>
-                        ${m.isOverBudget ? `<span class="text-[10px] font-bold text-ev-overText uppercase">Over-Budget</span>` : ''}
-                      </td>
-                      <td class="py-4 px-4">
-                        <div class="w-24 bg-gray-200 rounded-full h-2 overflow-hidden">
-                          <div class="bg-ev-green h-2 rounded-full" style="width: ${m.checklistProgress}%"></div>
-                        </div>
-                        <div class="text-[11px] text-gray-500 mt-1">${m.checklistProgress}% (${m.completedTasks}/${m.totalTasks})</div>
-                      </td>
-                      <td class="py-4 px-4 whitespace-nowrap">${getStatusBadge(p.status)}</td>
-                      <td class="py-4 px-4 text-right whitespace-nowrap">
-                        <button onclick="openProjectDetail('${p.id}', 'RAB')" class="px-3 py-1.5 rounded-lg bg-ev-navy hover:bg-ev-navyHover text-white text-xs font-semibold transition">
-                          Buka Detail
-                        </button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
+                ${visibleProjects.length === 0
+                  ? `<tr><td colspan="9" class="py-8 text-center text-gray-500">Tidak ada proyek yang sesuai dengan filter status.</td></tr>`
+                  : visibleProjects.map(p => {
+                    const m = getProjectMetrics(p);
+                    const pkg = db.packages.find(x => x.id === p.packageId);
+                    return `
+                      <tr class="${m.isOverBudget ? 'bg-ev-overBg' : 'hover:bg-gray-50'} transition">
+                        <td class="py-4 px-4 font-mono text-xs font-bold text-ev-crimson whitespace-nowrap">${p.projectCode}</td>
+                        <td class="py-4 px-4">
+                          <div class="font-bold text-gray-900">${p.coupleName}</div>
+                          <div class="text-xs text-gray-500">${p.estimatedPax} Pax</div>
+                        </td>
+                        <td class="py-4 px-4">
+                          <div class="font-medium text-gray-800">${formatDateID(p.weddingDate)}</div>
+                          <div class="text-xs text-gray-500 truncate max-w-[200px]">${p.venueLocation}</div>
+                        </td>
+                        <td class="py-4 px-4 text-xs text-gray-700">${pkg ? pkg.name : '<span class="italic text-gray-500">Custom Package</span>'}</td>
+                        <td class="py-4 px-4 font-medium text-gray-800 whitespace-nowrap">${formatIDR(p.clientMaxBudget)}</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                          <div class="font-bold ${m.isOverBudget ? 'text-ev-overText' : 'text-gray-900'}">${formatIDR(m.totalAllocatedCost)}</div>
+                          ${m.isOverBudget ? `<span class="text-[10px] font-bold text-ev-overText uppercase">Over-Budget</span>` : ''}
+                        </td>
+                        <td class="py-4 px-4">
+                          <div class="w-24 bg-gray-200 rounded-full h-2 overflow-hidden">
+                            <div class="bg-ev-green h-2 rounded-full" style="width: ${m.checklistProgress}%"></div>
+                          </div>
+                          <div class="text-[11px] text-gray-500 mt-1">${m.checklistProgress}% (${m.completedTasks}/${m.totalTasks})</div>
+                        </td>
+                        <td class="py-4 px-4 whitespace-nowrap">${getStatusBadge(p.status)}</td>
+                        <td class="py-4 px-4 text-right whitespace-nowrap">
+                          <button onclick="openProjectDetail('${p.id}', 'RAB')" class="px-3 py-1.5 rounded-lg bg-ev-navy hover:bg-ev-navyHover text-white text-xs font-semibold transition">
+                            Buka Detail
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')
+                }
               </tbody>
             </table>
           </div>
@@ -1916,7 +2037,7 @@
       `;
     }
 
-    // D. PROJECT DETAIL WORKSPACE (RAB + PAYMENTS + CHECKLIST)
+    // D. PROJECT DETAIL WORKSPACE (RAB + PAYMENTS + CHECKLIST + REVIEWS)
     function renderProjectDetailPage() {
       const project = db.projects.find(p => p.id === state.selectedProjectId) || getVisibleProjects()[0];
       if (!project) return `<div class="p-8 text-center text-gray-500">Proyek tidak ditemukan.</div>`;
@@ -1926,7 +2047,9 @@
       const budgetItems = db.budgetItems.filter(bi => bi.projectId === project.id);
       const payments = db.payments.filter(pay => pay.projectId === project.id);
       const tasks = db.checklistTasks.filter(t => t.projectId === project.id);
+      const projectReviews = db.vendorReviews.filter(r => r.projectId === project.id);
       const isPlannerOrAdmin = state.currentUser.role === 'Admin' || state.currentUser.role === 'Planner';
+      const isClientCompleted = state.currentUser.role === 'Client' && project.status === 'Completed';
 
       return `
         <div class="space-y-6 fade-in">
@@ -1958,6 +2081,11 @@
                     ).join('')}
                   </select>
                 </div>
+              ` : isClientCompleted ? `
+                <button onclick="openAddVendorReviewModal('${project.id}')" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-bold shadow-sm transition flex items-center gap-2 self-start lg:self-auto">
+                  <i class="fa-solid fa-star"></i>
+                  <span>+ Tambah Ulasan Vendor</span>
+                </button>
               ` : ''}
             </div>
           </div>
@@ -2007,25 +2135,30 @@
             <button onclick="state.projectDetailTab='Checklist'; render();" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap ${state.projectDetailTab === 'Checklist' ? 'border-ev-crimson text-ev-crimson' : 'border-transparent text-gray-500 hover:text-gray-800'}">
               <i class="fa-solid fa-list-check mr-1.5"></i>Checklist Persiapan & Hari-H (${metrics.completedTasks}/${metrics.totalTasks})
             </button>
+            <button onclick="state.projectDetailTab='Reviews'; render();" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition whitespace-nowrap ${state.projectDetailTab === 'Reviews' ? 'border-ev-crimson text-ev-crimson' : 'border-transparent text-gray-500 hover:text-gray-800'}">
+              <i class="fa-solid fa-star mr-1.5"></i>Ulasan Vendor (${projectReviews.length})
+            </button>
           </div>
 
-          <!-- Tab Content -->
+          <!-- TAB 1: RAB -->
           ${state.projectDetailTab === 'RAB' ? `
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div class="px-6 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 class="font-serif text-lg font-bold text-gray-900">Rincian Item Anggaran Biaya (BudgetItem)</h2>
-                  <p class="text-xs text-gray-500">Setiap penambahan atau penghapusan item otomatis menghitung ulang alokasi RAB</p>
+                  <h2 class="font-serif text-lg font-bold text-gray-900">Rincian Anggaran Biaya (RAB)</h2>
+                  <p class="text-xs text-gray-500">Setiap penambahan atau penghapusan item otomatis menghitung ulang total alokasi & sisa budget</p>
                 </div>
-                ${isPlannerOrAdmin ? `
-                  <button onclick="openAddBudgetItemModal('${project.id}')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
-                    <i class="fa-solid fa-plus mr-1.5"></i>Tambah Item RAB
-                  </button>
-                ` : `
-                  <button onclick="navigateTo('Vendors')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
-                    <i class="fa-solid fa-store mr-1.5"></i>Pilih Vendor di Katalog
-                  </button>
-                `}
+                <div class="flex flex-wrap gap-2">
+                  ${state.currentUser.role === 'Client' ? `
+                    <button onclick="navigateTo('Vendors')" class="px-3.5 py-2 rounded-lg bg-ev-navy hover:bg-ev-navyHover text-white text-xs font-semibold shadow-sm transition">
+                      <i class="fa-solid fa-store mr-1.5"></i>Tambah dari Katalog Vendor
+                    </button>
+                  ` : `
+                    <button onclick="openAddBudgetItemModal('${project.id}')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition">
+                      <i class="fa-solid fa-plus mr-1.5"></i>Tambah Item RAB
+                    </button>
+                  `}
+                </div>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -2034,26 +2167,31 @@
                       <th class="py-3 px-4">Item Pengeluaran</th>
                       <th class="py-3 px-4">Kategori</th>
                       <th class="py-3 px-4">Vendor Terkait</th>
-                      <th class="py-3 px-4">Catatan</th>
-                      <th class="py-3 px-4 text-right">Estimasi Biaya</th>
+                      <th class="py-3 px-4">Estimasi Biaya</th>
                       <th class="py-3 px-4 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-200 text-sm">
                     ${budgetItems.length === 0
-                      ? `<tr><td colspan="6" class="py-8 text-center text-gray-500 text-sm">Belum ada item RAB pada proyek ini.</td></tr>`
-                      : budgetItems.map(item => {
-                        const v = db.vendors.find(x => x.id === item.vendorId);
+                      ? `<tr><td colspan="5" class="py-8 text-center text-gray-500">Belum ada item anggaran terdaftar.</td></tr>`
+                      : budgetItems.map(bi => {
+                        const v = db.vendors.find(x => x.id === bi.vendorId);
                         return `
                           <tr class="hover:bg-gray-50">
-                            <td class="py-3.5 px-4 font-semibold text-gray-900">${item.itemName}</td>
-                            <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium">${item.category.replace('_', ' ')}</span></td>
-                            <td class="py-3.5 px-4 text-xs text-gray-700">${v ? `<span class="font-mono text-ev-navy font-semibold">${v.vendorCode}</span> ${v.name}` : '<span class="text-gray-400 italic">Internal / Non-Vendor</span>'}</td>
-                            <td class="py-3.5 px-4 text-xs text-gray-500 max-w-xs">${item.notes || '-'}</td>
-                            <td class="py-3.5 px-4 text-right font-bold text-gray-900 whitespace-nowrap">${formatIDR(item.estimatedCost)}</td>
+                            <td class="py-3.5 px-4">
+                              <div class="font-semibold text-gray-900">${bi.itemName}</div>
+                              ${bi.notes ? `<div class="text-xs text-gray-500 mt-0.5">${bi.notes}</div>` : ''}
+                            </td>
+                            <td class="py-3.5 px-4">
+                              <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium">${bi.category.replace('_', ' ')}</span>
+                            </td>
+                            <td class="py-3.5 px-4 text-xs">
+                              ${v ? `<span class="font-mono font-bold text-ev-navy">${v.vendorCode}</span> — ${v.name}` : '<span class="text-gray-400 italic">Internal / Non-Vendor</span>'}
+                            </td>
+                            <td class="py-3.5 px-4 font-bold text-gray-900 whitespace-nowrap">${formatIDR(bi.estimatedCost)}</td>
                             <td class="py-3.5 px-4 text-right">
-                              <button onclick="deleteBudgetItem('${item.id}')" class="p-1.5 rounded text-gray-400 hover:text-ev-danger hover:bg-red-50 transition" title="Hapus Item">
-                                <i class="fa-solid fa-trash-can"></i>
+                              <button onclick="deleteBudgetItem('${bi.id}')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-ev-danger text-ev-danger hover:text-white text-xs font-semibold transition">
+                                Hapus
                               </button>
                             </td>
                           </tr>
@@ -2066,12 +2204,13 @@
             </div>
           ` : ''}
 
+          <!-- TAB 2: PAYMENTS -->
           ${state.projectDetailTab === 'Payments' ? `
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div class="px-6 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 class="font-serif text-lg font-bold text-gray-900">Riwayat & Verifikasi Pembayaran</h2>
-                  <p class="text-xs text-gray-500">Client dapat mengajukan bukti transfer; Planner/Admin memverifikasi untuk memperbarui saldo terbayar</p>
+                  <p class="text-xs text-gray-500">Hanya pembayaran berstatus <strong>Verified</strong> yang diakumulasikan ke Total Paid</p>
                 </div>
                 <button onclick="openAddPaymentModal('${project.id}')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
                   <i class="fa-solid fa-plus mr-1.5"></i>Ajukan Pembayaran / DP
@@ -2082,42 +2221,38 @@
                   <thead>
                     <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
                       <th class="py-3 px-4">Kode</th>
-                      <th class="py-3 px-4">Deskripsi Termin</th>
-                      <th class="py-3 px-4">Metode & Ref</th>
-                      <th class="py-3 px-4">Tanggal</th>
-                      <th class="py-3 px-4 text-right">Nominal</th>
+                      <th class="py-3 px-4">Termin & Referensi</th>
+                      <th class="py-3 px-4">Metode</th>
+                      <th class="py-3 px-4">Nominal</th>
                       <th class="py-3 px-4">Status</th>
-                      ${isPlannerOrAdmin ? `<th class="py-3 px-4 text-right">Verifikasi</th>` : ''}
+                      <th class="py-3 px-4 text-right">Aksi Verifikasi</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-gray-200 text-sm">
                     ${payments.length === 0
-                      ? `<tr><td colspan="7" class="py-8 text-center text-gray-500">Belum ada transaksi pembayaran tercatat.</td></tr>`
+                      ? `<tr><td colspan="6" class="py-8 text-center text-gray-500">Belum ada pengajuan pembayaran.</td></tr>`
                       : payments.map(pay => `
                         <tr class="hover:bg-gray-50">
-                          <td class="py-3.5 px-4 font-mono text-xs font-bold text-ev-navy">${pay.paymentCode}</td>
-                          <td class="py-3.5 px-4 font-semibold text-gray-900">${pay.title}</td>
-                          <td class="py-3.5 px-4 text-xs text-gray-600">
-                            <div>${pay.method.replace('_', ' ')}</div>
-                            <div class="font-mono text-[11px] text-gray-400">${pay.proofRef}</div>
+                          <td class="py-3.5 px-4 font-mono text-xs font-bold text-ev-crimson whitespace-nowrap">${pay.paymentCode}</td>
+                          <td class="py-3.5 px-4">
+                            <div class="font-semibold text-gray-900">${pay.title}</div>
+                            <div class="text-xs text-gray-500 font-mono">Ref: ${pay.proofRef} • ${formatDateID(pay.date)}</div>
                           </td>
-                          <td class="py-3.5 px-4 text-xs text-gray-600">${formatDateID(pay.date)}</td>
-                          <td class="py-3.5 px-4 text-right font-bold text-gray-900 whitespace-nowrap">${formatIDR(pay.amount)}</td>
-                          <td class="py-3.5 px-4 whitespace-nowrap">${getPaymentStatusBadge(pay.status)}</td>
-                          ${isPlannerOrAdmin ? `
-                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                              ${pay.status === 'Pending_Verification' ? `
-                                <div class="inline-flex gap-1.5">
-                                  <button onclick="verifyPayment('${pay.id}', 'Verified')" class="px-2.5 py-1 rounded bg-ev-green hover:bg-ev-greenHover text-white text-xs font-semibold transition">
-                                    Verif Pembayaran
-                                  </button>
-                                  <button onclick="verifyPayment('${pay.id}', 'Rejected')" class="px-2.5 py-1 rounded border border-red-300 text-ev-danger hover:bg-red-50 text-xs font-semibold transition">
-                                    Tolak
-                                  </button>
-                                </div>
-                              ` : `<span class="text-xs text-gray-400 italic">Selesai</span>`}
-                            </td>
-                          ` : ''}
+                          <td class="py-3.5 px-4 text-xs text-gray-700">${pay.method.replace('_', ' ')}</td>
+                          <td class="py-3.5 px-4 font-bold text-gray-900 whitespace-nowrap">${formatIDR(pay.amount)}</td>
+                          <td class="py-3.5 px-4 whitespace-nowrap">${getPaymentBadge(pay.status)}</td>
+                          <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                            ${isPlannerOrAdmin && pay.status === 'Pending_Verification' ? `
+                              <div class="inline-flex gap-1.5">
+                                <button onclick="verifyPayment('${pay.id}', 'Verified')" class="px-2.5 py-1 rounded bg-ev-green hover:bg-ev-greenHover text-white text-xs font-semibold transition">
+                                  Verif Pembayaran
+                                </button>
+                                <button onclick="verifyPayment('${pay.id}', 'Rejected')" class="px-2.5 py-1 rounded bg-red-50 hover:bg-ev-danger text-ev-danger hover:text-white text-xs font-semibold transition">
+                                  Reject
+                                </button>
+                              </div>
+                            ` : `<span class="text-xs text-gray-400 italic">${pay.status === 'Pending_Verification' ? 'Menunggu Planner' : 'Selesai'}</span>`}
+                          </td>
                         </tr>
                       `).join('')
                     }
@@ -2127,6 +2262,7 @@
             </div>
           ` : ''}
 
+          <!-- TAB 3: CHECKLIST -->
           ${state.projectDetailTab === 'Checklist' ? `
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
               <div class="px-6 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2160,68 +2296,105 @@
               </div>
             </div>
           ` : ''}
+
+          <!-- TAB 4: REVIEWS -->
+          ${state.projectDetailTab === 'Reviews' ? `
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+              <div class="px-6 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="font-serif text-lg font-bold text-gray-900">Ulasan & Rating Vendor Proyek</h2>
+                  <p class="text-xs text-gray-500">Client dapat menambahkan ulasan untuk vendor yang dipilih setelah status proyek menjadi <strong>Completed</strong></p>
+                </div>
+                ${isClientCompleted ? `
+                  <button onclick="openAddVendorReviewModal('${project.id}')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Tambah Ulasan
+                  </button>
+                ` : state.currentUser.role === 'Client' ? `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium self-start sm:self-auto">
+                    <i class="fa-solid fa-lock"></i> Ulasan terbuka setelah status proyek Completed
+                  </span>
+                ` : ''}
+              </div>
+              <div class="divide-y divide-gray-200">
+                ${projectReviews.length === 0
+                  ? `<div class="p-8 text-center text-sm text-gray-500">Belum ada ulasan vendor untuk proyek ini.</div>`
+                  : projectReviews.map(r => {
+                    const v = db.vendors.find(x => x.id === r.vendorId);
+                    return `
+                      <div class="p-5 hover:bg-gray-50 transition">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <span class="text-xs font-mono font-bold text-ev-navy">${v?.vendorCode || ''}</span>
+                            <span class="font-serif font-bold text-base text-gray-900 ml-1">${v?.name || 'Vendor'}</span>
+                            <span class="text-xs text-gray-500 ml-2">(${v?.category.replace('_', ' ') || ''})</span>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <span class="text-sm text-amber-500 font-bold">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+                            <span class="text-xs text-gray-400">• ${formatDateID(r.reviewDate)}</span>
+                          </div>
+                        </div>
+                        <p class="text-sm text-gray-700 mt-2 leading-relaxed">"${r.comment}"</p>
+                      </div>
+                    `;
+                  }).join('')
+                }
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
     }
 
-    // E. MASTER PACKAGES CATALOG PAGE (Admin: Full CRUD | WeddingPlanner: Read-Only per Mendix Security)
+    // E. MASTER PACKAGES PAGE (Admin: Full CRUD, Planner: Read-Only per Package_NewEdit Security)
     function renderPackagesPage() {
       const isAdmin = state.currentUser.role === 'Admin';
-      const isClient = state.currentUser.role === 'Client';
-
       return `
         <div class="space-y-6 fade-in">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Master Paket Pernikahan</h1>
-              <p class="text-sm text-gray-600 mt-0.5">Katalog paket pernikahan standar (Intimate & Classic Tier) dengan kapasitas tamu terukur</p>
+              <p class="text-sm text-gray-600 mt-0.5">Katalog paket dasar pernikahan (Classic & Intimate) sebagai template RAB otomatis</p>
             </div>
             ${isAdmin ? `
               <button onclick="openPackageModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
                 <i class="fa-solid fa-plus"></i>
-                <span>Tambah Paket Baru</span>
+                <span>Tambah Master Paket</span>
               </button>
             ` : `
-              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-semibold border border-gray-200 self-start sm:self-auto">
-                <i class="fa-solid fa-eye"></i> Read-Only Catalog (Pengelolaan Paket oleh Admin)
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 border border-gray-200 text-xs font-medium self-start sm:self-auto">
+                <i class="fa-solid fa-eye"></i> Mode Lihat (Hanya Administrator yang dapat menambah/ubah paket)
               </span>
             `}
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             ${db.packages.map(pkg => `
-              <div class="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
-                <div>
-                  <div class="bg-ev-cream px-6 py-4 border-b border-ev-creamBorder flex items-center justify-between">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${pkg.tier === 'Intimate' ? 'bg-emerald-100 text-emerald-800' : 'bg-ev-maroonDark text-white'}">${pkg.tier} Tier</span>
-                    <span class="text-xs font-semibold text-gray-600"><i class="fa-solid fa-users mr-1 text-ev-crimson"></i>${pkg.minPax}–${pkg.maxPax} Pax</span>
+              <div class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between overflow-hidden hover:shadow-md transition">
+                <div class="p-6">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${pkg.tier === 'Classic' ? 'bg-ev-navy text-white' : 'bg-ev-cream text-ev-crimson border border-ev-creamBorder'}">
+                      ${pkg.tier} Tier
+                    </span>
+                    <span class="text-xs font-semibold ${pkg.isActive ? 'text-ev-green' : 'text-gray-400'}">
+                      ${pkg.isActive ? '● Aktif' : '○ Nonaktif'}
+                    </span>
                   </div>
-                  <div class="p-6">
-                    <h3 class="font-serif text-xl font-bold text-gray-900">${pkg.name}</h3>
-                    <div class="text-2xl font-bold text-ev-crimson mt-2">${formatIDR(pkg.baseFee)}</div>
-                    <p class="text-xs text-gray-600 mt-3 leading-relaxed">${pkg.description}</p>
-                  </div>
+                  <h2 class="font-serif text-xl font-bold text-gray-900 mt-3">${pkg.name}</h2>
+                  <div class="text-2xl font-bold text-ev-crimson mt-2">${formatIDR(pkg.baseFee)}</div>
+                  <div class="text-xs text-gray-500 mt-0.5">Kapasitas: <strong>${pkg.minPax} – ${pkg.maxPax} Pax</strong></div>
+                  <p class="text-xs text-gray-600 mt-4 leading-relaxed">${pkg.description}</p>
                 </div>
-                <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
-                  ${isClient ? `
-                    <button onclick="selectPackageForClient('${pkg.id}')" class="w-full py-2.5 px-4 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-bold shadow-sm transition">
-                      Pilih Paket & Buat Proyek
+
+                ${isAdmin ? `
+                  <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2">
+                    <button onclick="openPackageModal('${pkg.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
+                      Edit
                     </button>
-                  ` : isAdmin ? `
-                    <span class="text-xs font-semibold ${pkg.isActive ? 'text-ev-green' : 'text-gray-400'}">
-                      <i class="fa-solid fa-circle text-[8px] mr-1"></i>${pkg.isActive ? 'Aktif' : 'Nonaktif'}
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                      <button onclick="openPackageModal('${pkg.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">Edit</button>
-                      <button onclick="deletePackage('${pkg.id}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-ev-danger">Hapus</button>
-                    </div>
-                  ` : `
-                    <span class="text-xs font-semibold ${pkg.isActive ? 'text-ev-green' : 'text-gray-400'}">
-                      <i class="fa-solid fa-circle text-[8px] mr-1"></i>${pkg.isActive ? 'Paket Aktif' : 'Nonaktif'}
-                    </span>
-                    <span class="text-[11px] text-gray-400 italic">View Only</span>
-                  `}
-                </div>
+                    <button onclick="deletePackage('${pkg.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-ev-danger text-ev-danger hover:text-white text-xs font-semibold transition">
+                      Hapus
+                    </button>
+                  </div>
+                ` : ''}
               </div>
             `).join('')}
           </div>
@@ -2229,22 +2402,24 @@
       `;
     }
 
-    // F. VENDOR CURATION CATALOG PAGE (Admin: Full CRUD | WeddingPlanner: Read-Only | Client: + Pilih Vendor & Review)
+    // F. VENDOR DIRECTORY PAGE (Admin: Full CRUD, Planner: Read-Only, Client: + Pilih Vendor & Review)
     function renderVendorsPage() {
       const isAdmin = state.currentUser.role === 'Admin';
       const isClient = state.currentUser.role === 'Client';
-      const categories = ['All', 'Venue', 'Catering', 'Decoration', 'MUA_Attire', 'Photo_Video', 'Entertainment'];
 
-      const filteredVendors = db.vendors.filter(v =>
-        state.vendorCategoryFilter === 'All' ? true : v.category === state.vendorCategoryFilter
-      );
+      const filteredVendors = db.vendors.filter(v => {
+        const matchCat = state.vendorCategoryFilter === 'All' || v.category === state.vendorCategoryFilter;
+        const q = state.vendorSearchQuery.toLowerCase();
+        const matchQ = !q || v.name.toLowerCase().includes(q) || v.vendorCode.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
 
       return `
         <div class="space-y-6 fade-in">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Katalog Vendor Mitra Terkurasi</h1>
-              <p class="text-sm text-gray-600 mt-0.5">Direktori vendor terverifikasi dengan harga negosiasi B2B & ulasan klien</p>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Katalog Vendor Terkurasi</h1>
+              <p class="text-sm text-gray-600 mt-0.5">Mitra vendor terverifikasi dengan harga negosiasi B2B & ulasan klien</p>
             </div>
             ${isAdmin ? `
               <button onclick="openVendorModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
@@ -2252,62 +2427,69 @@
                 <span>Tambah Vendor Baru</span>
               </button>
             ` : state.currentUser.role === 'Planner' ? `
-              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-semibold border border-gray-200 self-start sm:self-auto">
-                <i class="fa-solid fa-eye"></i> Read-Only Directory (Kurasi Vendor oleh Admin)
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 border border-gray-200 text-xs font-medium self-start sm:self-auto">
+                <i class="fa-solid fa-eye"></i> Mode Lihat (Kurasi vendor dikelola Administrator)
               </span>
             ` : ''}
           </div>
 
-          <!-- Category Filter Pills -->
-          <div class="flex flex-wrap gap-2">
-            ${categories.map(cat => `
-              <button onclick="state.vendorCategoryFilter='${cat}'; render();" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${state.vendorCategoryFilter === cat ? 'bg-ev-maroonDark text-white border-ev-maroonDark' : 'bg-white text-gray-700 border-gray-300 hover:border-ev-crimson'}">
-                ${cat === 'All' ? 'Semua Kategori' : cat.replace('_', ' ')}
-              </button>
-            `).join('')}
+          <!-- Filter & Search Bar -->
+          <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass text-gray-400 text-xs absolute left-3.5 top-3"></i>
+              <input type="text" placeholder="Cari nama vendor atau kode (VND-001)..." value="${state.vendorSearchQuery}" oninput="state.vendorSearchQuery=this.value; render();" class="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-2 text-sm focus:border-ev-crimson outline-none" />
+            </div>
+            <select onchange="state.vendorCategoryFilter=this.value; render();" class="rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-700 focus:border-ev-crimson outline-none">
+              <option value="All" ${state.vendorCategoryFilter === 'All' ? 'selected' : ''}>Semua Kategori</option>
+              ${['Venue', 'Catering', 'Decoration', 'MUA_Attire', 'Photo_Video', 'Entertainment'].map(cat =>
+                `<option value="${cat}" ${state.vendorCategoryFilter === cat ? 'selected' : ''}>${cat.replace('_', ' ')}</option>`
+              ).join('')}
+            </select>
           </div>
 
-          <!-- Vendors Grid -->
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Vendor Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             ${filteredVendors.map(v => {
               const revCount = db.vendorReviews.filter(r => r.vendorId === v.id).length;
               return `
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                  <div class="p-5">
+                <div class="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between overflow-hidden hover:shadow-md transition">
+                  <div class="p-6">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-mono font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">${v.vendorCode}</span>
-                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ev-cream text-ev-crimson border border-ev-creamBorder">${v.category.replace('_', ' ')}</span>
+                      <span class="font-mono text-xs font-bold text-ev-navy bg-blue-50 px-2.5 py-0.5 rounded">${v.vendorCode}</span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-ev-cream text-ev-crimson border border-ev-creamBorder text-xs font-semibold">
+                        ${v.category.replace('_', ' ')}
+                      </span>
                     </div>
-                    <h3 class="font-serif text-lg font-bold text-gray-900 mt-3">${v.name}</h3>
-                    <div class="flex items-center gap-2 mt-1">
-                      <span class="text-xs font-bold text-amber-600"><i class="fa-solid fa-star mr-1"></i>${v.rating.toFixed(1)}</span>
-                      <button onclick="openVendorReviewsModal('${v.id}')" class="text-xs text-ev-navy hover:underline font-medium">(${revCount} Ulasan)</button>
+                    <h2 class="font-serif text-xl font-bold text-gray-900 mt-3">${v.name}</h2>
+                    <div class="flex items-center gap-2 mt-1.5 text-xs">
+                      <span class="text-amber-500 font-bold"><i class="fa-solid fa-star mr-1"></i>${v.rating.toFixed(1)}</span>
+                      <button onclick="openVendorReviewsModal('${v.id}')" class="text-ev-navy hover:underline font-medium">(${revCount} Ulasan)</button>
                       <span class="text-gray-300">•</span>
-                      <span class="text-[11px] text-gray-500">${v.suitability.replace('_', ' ')}</span>
+                      <span class="text-gray-500">${v.suitability.replace('_', ' ')}</span>
                     </div>
-                    <div class="mt-4 pt-3 border-t border-gray-100">
-                      <div class="text-[11px] text-gray-500">Harga Negosiasi B2B</div>
-                      <div class="text-lg font-bold text-gray-900">${formatIDR(v.negotiatedPrice)}</div>
-                      <div class="text-xs text-gray-500 mt-1"><i class="fa-solid fa-phone mr-1 text-gray-400"></i>${v.contactPerson}</div>
-                    </div>
+                    <div class="text-xl font-bold text-gray-900 mt-3">${formatIDR(v.negotiatedPrice)}</div>
+                    <div class="text-xs text-gray-500 mt-2"><i class="fa-solid fa-phone mr-1.5 text-gray-400"></i>${v.contactPerson}</div>
                   </div>
 
-                  <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
-                    <button onclick="openVendorReviewsModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">
-                      Ulasan
+                  <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
+                    <button onclick="openVendorReviewsModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
+                      Lihat Ulasan
                     </button>
-                    ${isClient ? `
-                      <button onclick="addVendorToClientDraft('${v.id}')" class="px-3.5 py-1.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-bold shadow-sm transition">
+
+                    ${isAdmin ? `
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="openVendorModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
+                          Edit
+                        </button>
+                        <button onclick="deleteVendor('${v.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-ev-danger text-ev-danger hover:text-white text-xs font-semibold transition">
+                          Hapus
+                        </button>
+                      </div>
+                    ` : isClient ? `
+                      <button onclick="addVendorToClientDraft('${v.id}')" class="px-3.5 py-1.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition">
                         + Pilih Vendor
                       </button>
-                    ` : isAdmin ? `
-                      <div class="flex items-center gap-1.5">
-                        <button onclick="openVendorModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">Edit</button>
-                        <button onclick="deleteVendor('${v.id}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-ev-danger">Hapus</button>
-                      </div>
-                    ` : `
-                      <span class="text-[11px] text-gray-400 italic">View Only</span>
-                    `}
+                    ` : ''}
                   </div>
                 </div>
               `;
@@ -2317,18 +2499,17 @@
       `;
     }
 
-    // G. ADMIN USER MANAGEMENT PAGE
+    // G. USER MANAGEMENT PAGE (Administrator Only)
     function renderUsersPage() {
       if (state.currentUser.role !== 'Admin') {
-        return `<div class="p-8 bg-white rounded-xl border border-red-200 text-center text-ev-danger font-semibold">Akses ditolak. Halaman ini hanya dapat diakses oleh Administrator.</div>`;
+        return `<div class="p-8 text-center text-red-600 font-semibold">Akses Ditolak: Halaman ini hanya dapat diakses oleh Administrator.</div>`;
       }
-
       return `
         <div class="space-y-6 fade-in">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Manajemen Akun & Hak Akses (RBAC)</h1>
-              <p class="text-sm text-gray-600 mt-0.5">Pengelolaan akun Administrator, Wedding Planner, dan Client</p>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Manajemen Akun Pengguna</h1>
+              <p class="text-sm text-gray-600 mt-0.5">Pengaturan hak akses peran Administrator, WeddingPlanner, dan Client</p>
             </div>
             <button onclick="openUserModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
               <i class="fa-solid fa-user-plus"></i>
@@ -2342,8 +2523,8 @@
                 <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold uppercase tracking-wider text-gray-500">
                   <th class="py-3.5 px-4">Username</th>
                   <th class="py-3.5 px-4">Nama Lengkap</th>
-                  <th class="py-3.5 px-4">Role</th>
                   <th class="py-3.5 px-4">WhatsApp</th>
+                  <th class="py-3.5 px-4">Role</th>
                   <th class="py-3.5 px-4">Status</th>
                   <th class="py-3.5 px-4 text-right">Aksi</th>
                 </tr>
@@ -2351,20 +2532,18 @@
               <tbody class="divide-y divide-gray-200 text-sm">
                 ${db.users.map(u => `
                   <tr class="hover:bg-gray-50">
-                    <td class="py-3.5 px-4 font-mono text-xs font-bold text-gray-800">${u.username}</td>
+                    <td class="py-3.5 px-4 font-mono text-xs font-bold text-gray-900">${u.username}</td>
                     <td class="py-3.5 px-4 font-semibold text-gray-900">${u.fullName}</td>
-                    <td class="py-3.5 px-4">${getRoleBadge(u.role)}</td>
                     <td class="py-3.5 px-4 text-xs text-gray-600">${u.whatsapp}</td>
+                    <td class="py-3.5 px-4">${getRoleBadge(u.role)}</td>
                     <td class="py-3.5 px-4">
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${u.active ? 'bg-emerald-50 text-ev-green' : 'bg-gray-100 text-gray-500'}">
-                        ${u.active ? 'Aktif' : 'Nonaktif'}
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${u.active ? 'bg-emerald-50 text-ev-green' : 'bg-gray-100 text-gray-500'}">
+                        ${u.active ? 'Active' : 'Inactive'}
                       </span>
                     </td>
                     <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
-                      <button onclick="openUserModal('${u.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">Edit</button>
-                      <button onclick="toggleUserActive('${u.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">
-                        ${u.active ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
+                      <button onclick="openUserModal('${u.id}')" class="px-3 py-1 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">Edit</button>
+                      <button onclick="toggleUserActive('${u.id}')" class="px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-700">${u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
                     </td>
                   </tr>
                 `).join('')}
