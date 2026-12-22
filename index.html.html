@@ -1015,6 +1015,10 @@
 
     // 4. MICROFLOW: ACT_Checklist_ToggleAndCalc & ACT_ChecklistTask_Save
     function toggleChecklistTask(taskId) {
+      if (state.currentUser?.role === 'Client') {
+        showToast('Akses ditolak: Halaman checklist toggle hanya untuk Wedding Planner atau Administrator.', 'error');
+        return;
+      }
       const task = db.checklistTasks.find(t => t.id === taskId);
       if (!task) return;
       task.isCompleted = !task.isCompleted;
@@ -1953,6 +1957,8 @@
       const visibleProjects = getVisibleProjects().filter(p =>
         state.projectStatusFilter === 'All' ? true : p.status === state.projectStatusFilter
       );
+      const isClient = state.currentUser.role === 'Client';
+      const completedClientProjects = isClient ? getClientCompletedProjectsWithVendors(state.currentUser.id) : [];
 
       return `
         <div class="space-y-6 fade-in">
@@ -1969,6 +1975,12 @@
                 <option value="On_Going" ${state.projectStatusFilter === 'On_Going' ? 'selected' : ''}>On Going</option>
                 <option value="Completed" ${state.projectStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
               </select>
+              ${isClient && completedClientProjects.length > 0 ? `
+                <button onclick="openAddVendorReviewModal('${completedClientProjects[0].id}')" class="px-4 py-2 rounded-lg bg-ev-navy hover:bg-ev-navyHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                  <i class="fa-solid fa-star"></i>
+                  <span>+ Tambah Ulasan</span>
+                </button>
+              ` : ''}
               <button onclick="openNewProjectModal()" class="px-4 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
                 <i class="fa-solid fa-plus"></i>
                 <span>Buat Proyek Baru</span>
@@ -2049,7 +2061,8 @@
       const tasks = db.checklistTasks.filter(t => t.projectId === project.id);
       const projectReviews = db.vendorReviews.filter(r => r.projectId === project.id);
       const isPlannerOrAdmin = state.currentUser.role === 'Admin' || state.currentUser.role === 'Planner';
-      const isClientCompleted = state.currentUser.role === 'Client' && project.status === 'Completed';
+      const isClient = state.currentUser.role === 'Client';
+      const isClientCompleted = isClient && project.status === 'Completed';
 
       return `
         <div class="space-y-6 fade-in">
@@ -2073,20 +2086,34 @@
               </div>
 
               ${isPlannerOrAdmin ? `
-                <div class="flex items-center gap-2">
-                  <label class="text-xs font-semibold text-gray-600">Status Proyek:</label>
-                  <select onchange="updateProjectStatus('${project.id}', this.value)" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-800 focus:border-ev-crimson outline-none">
-                    ${['Consultation', 'Planning', 'On_Going', 'Completed', 'Cancelled'].map(st =>
-                      `<option value="${st}" ${project.status === st ? 'selected' : ''}>${st.replace('_', ' ')}</option>`
-                    ).join('')}
-                  </select>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <div class="flex items-center gap-2">
+                    <label class="text-xs font-semibold text-gray-600">Status Proyek:</label>
+                    <select onchange="updateProjectStatus('${project.id}', this.value)" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-800 focus:border-ev-crimson outline-none">
+                      ${['Consultation', 'Planning', 'On_Going', 'Completed', 'Cancelled'].map(st =>
+                        `<option value="${st}" ${project.status === st ? 'selected' : ''}>${st.replace('_', ' ')}</option>`
+                      ).join('')}
+                    </select>
+                  </div>
+                  <button onclick="openNewProjectModal()" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Buat Proyek Baru</span>
+                  </button>
                 </div>
-              ` : isClientCompleted ? `
-                <button onclick="openAddVendorReviewModal('${project.id}')" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-bold shadow-sm transition flex items-center gap-2 self-start lg:self-auto">
-                  <i class="fa-solid fa-star"></i>
-                  <span>+ Tambah Ulasan Vendor</span>
-                </button>
-              ` : ''}
+              ` : `
+                <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+                  ${isClientCompleted ? `
+                    <button onclick="openAddVendorReviewModal('${project.id}')" class="px-4 py-2 rounded-lg bg-ev-navy hover:bg-ev-navyHover text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                      <i class="fa-solid fa-star"></i>
+                      <span>+ Tambah Ulasan</span>
+                    </button>
+                  ` : ''}
+                  <button onclick="openNewProjectModal()" class="px-4 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Buat Proyek Baru</span>
+                  </button>
+                </div>
+              `}
             </div>
           </div>
 
@@ -2463,7 +2490,7 @@
                     <h2 class="font-serif text-xl font-bold text-gray-900 mt-3">${v.name}</h2>
                     <div class="flex items-center gap-2 mt-1.5 text-xs">
                       <span class="text-amber-500 font-bold"><i class="fa-solid fa-star mr-1"></i>${v.rating.toFixed(1)}</span>
-                      <button onclick="openVendorReviewsModal('${v.id}')" class="text-ev-navy hover:underline font-medium">(${revCount} Ulasan)</button>
+                      <span class="text-gray-500">(${revCount} Ulasan)</span>
                       <span class="text-gray-300">•</span>
                       <span class="text-gray-500">${v.suitability.replace('_', ' ')}</span>
                     </div>
@@ -2471,26 +2498,22 @@
                     <div class="text-xs text-gray-500 mt-2"><i class="fa-solid fa-phone mr-1.5 text-gray-400"></i>${v.contactPerson}</div>
                   </div>
 
-                  <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
-                    <button onclick="openVendorReviewsModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
-                      Lihat Ulasan
-                    </button>
-
-                    ${isAdmin ? `
-                      <div class="flex items-center gap-1.5">
+                  ${isAdmin || isClient ? `
+                    <div class="px-6 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2">
+                      ${isAdmin ? `
                         <button onclick="openVendorModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700 transition">
                           Edit
                         </button>
                         <button onclick="deleteVendor('${v.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-ev-danger text-ev-danger hover:text-white text-xs font-semibold transition">
                           Hapus
                         </button>
-                      </div>
-                    ` : isClient ? `
-                      <button onclick="addVendorToClientDraft('${v.id}')" class="px-3.5 py-1.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition">
-                        + Pilih Vendor
-                      </button>
-                    ` : ''}
-                  </div>
+                      ` : `
+                        <button onclick="addVendorToClientDraft('${v.id}')" class="px-3.5 py-1.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition">
+                          + Pilih Vendor
+                        </button>
+                      `}
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('')}
@@ -2627,12 +2650,19 @@
                   </div>
                 </div>
 
+                ${!canToggleMobileChecklist ? `
+                  <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 flex items-start gap-2">
+                    <i class="fa-solid fa-lock text-amber-700 mt-0.5"></i>
+                    <span><strong>Mode Lihat Saja:</strong> Perubahan status toggle checklist Hari-H hanya dapat dilakukan oleh Wedding Planner atau Administrator.</span>
+                  </div>
+                ` : ''}
+
                 <!-- Checklist Items -->
                 <div class="space-y-2.5">
-                  ${tasks.map(t => `
-                    <label class="block bg-white rounded-xl border ${t.isCompleted ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'} p-3.5 shadow-sm ${canToggleMobileChecklist ? 'cursor-pointer' : 'cursor-default'} transition">
+                  ${tasks.map(t => canToggleMobileChecklist ? `
+                    <label class="block bg-white rounded-xl border ${t.isCompleted ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'} p-3.5 shadow-sm cursor-pointer transition">
                       <div class="flex items-start gap-3">
-                        <input type="checkbox" ${t.isCompleted ? 'checked' : ''} ${canToggleMobileChecklist ? `onchange="toggleChecklistTask('${t.id}')"` : 'disabled'} class="mt-0.5 w-4 h-4 rounded text-ev-green focus:ring-ev-green" />
+                        <input type="checkbox" ${t.isCompleted ? 'checked' : ''} onchange="toggleChecklistTask('${t.id}')" class="mt-0.5 w-4 h-4 rounded text-ev-green focus:ring-ev-green cursor-pointer" />
                         <div class="flex-1 min-w-0">
                           <div class="text-xs font-bold ${t.isCompleted ? 'line-through text-gray-400' : 'text-gray-900'}">${t.title}</div>
                           <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] text-gray-500">
@@ -2643,6 +2673,22 @@
                         </div>
                       </div>
                     </label>
+                  ` : `
+                    <div class="bg-white rounded-xl border ${t.isCompleted ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'} p-3.5 shadow-sm">
+                      <div class="flex items-start justify-between gap-2.5">
+                        <div class="flex-1 min-w-0">
+                          <div class="text-xs font-bold ${t.isCompleted ? 'line-through text-gray-400' : 'text-gray-900'}">${t.title}</div>
+                          <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] text-gray-500">
+                            <span class="px-1.5 py-0.5 rounded bg-ev-cream text-ev-crimson font-semibold">${t.phase}</span>
+                            <span>• ${t.executionTime}</span>
+                            <span>• ${t.assignedTo.replace('_', ' ')}</span>
+                          </div>
+                        </div>
+                        <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${t.isCompleted ? 'bg-emerald-100 text-ev-green' : 'bg-gray-100 text-gray-600'}">
+                          ${t.isCompleted ? 'Done' : 'Pending'}
+                        </span>
+                      </div>
+                    </div>
                   `).join('')}
                 </div>
               ` : `
