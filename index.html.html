@@ -112,48 +112,39 @@
       users: [
         {
           id: 'u1',
-          username: 'demo_administrator',
+          username: 'admin_ev',
+          password: 'EternalVow#2026',
           fullName: 'Administrator Sistem',
           whatsapp: '081200000001',
           role: 'Admin', // Admin | Planner | Client
-          active: true,
-          subtitle: 'Full System & Master Data Access'
+          active: true
         },
         {
           id: 'u2',
-          username: 'planner_nadia',
+          username: 'planner_ev',
+          password: 'EternalVow#2026',
           fullName: 'Nadia Putri',
           whatsapp: '081234567890',
           role: 'Planner',
-          active: true,
-          subtitle: 'Lead Wedding Planner & Coordinator'
+          active: true
         },
         {
           id: 'u3',
           username: 'client_yuda',
+          password: 'EternalVow#2026',
           fullName: 'Yuda Permata',
           whatsapp: '081298765432',
           role: 'Client',
-          active: true,
-          subtitle: 'Memiliki 2 proyek aktif: EV-2026-002 & EV-2026-901'
+          active: true
         },
         {
           id: 'u4',
           username: 'client_raka',
+          password: 'EternalVow#2026',
           fullName: 'Raka & Nadya',
           whatsapp: '081311223344',
           role: 'Client',
-          active: true,
-          subtitle: 'Memiliki proyek aktif: EV-2026-001'
-        },
-        {
-          id: 'u5',
-          username: 'client_dimas',
-          fullName: 'Dimas & Tara',
-          whatsapp: '081599887766',
-          role: 'Client',
-          active: true,
-          subtitle: 'Akun client baru (simulasi pengajuan proyek baru)'
+          active: true
         }
       ],
       packages: [
@@ -389,6 +380,8 @@
     // Application UI & Navigation State
     let state = {
       currentUser: null, // null = Login screen
+      authMode: 'login', // 'login' | 'register'
+      prefillLoginUsername: '',
       activePage: 'Home', // 'Home' | 'Projects' | 'ProjectDetail' | 'Packages' | 'Vendors' | 'Users' | 'MobileView'
       selectedProjectId: 'p1',
       projectDetailTab: 'RAB', // 'RAB' | 'Payments' | 'Checklist'
@@ -566,10 +559,10 @@
      * AUTHENTICATION & NAVIGATION ACTIONS
      *************************************************************************/
 
-    function loginWithUsername(username) {
+    function loginWithCredentials(username, password) {
       const user = db.users.find(u => u.username.toLowerCase() === username.trim().toLowerCase());
-      if (!user) {
-        showToast('Username tidak ditemukan. Gunakan salah satu akun demo di panel kanan.', 'error');
+      if (!user || user.password !== password) {
+        showToast('Username atau password tidak sesuai. Silakan periksa kembali atau daftar akun baru.', 'error');
         return;
       }
       if (!user.active) {
@@ -577,7 +570,9 @@
         return;
       }
       state.currentUser = user;
-      state.activePage = 'Home';
+      // Match Mendix Navigation: Dashboard_Home is only for Admin & Planner; Client lands on Proyek Pernikahan
+      state.activePage = user.role === 'Client' ? 'Projects' : 'Home';
+      state.mobileSubTab = user.role === 'Client' ? 'Calculator' : 'Checklist';
       state.isMobileMode = false;
       state.mobileDrawerOpen = false;
 
@@ -594,11 +589,55 @@
     function handleLoginFormSubmit(e) {
       e.preventDefault();
       const usernameInput = document.getElementById('login-username').value;
-      loginWithUsername(usernameInput);
+      const passwordInput = document.getElementById('login-password').value;
+      loginWithCredentials(usernameInput, passwordInput);
+    }
+
+    function handleRegisterFormSubmit(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('reg-fullname').value.trim();
+      const whatsapp = document.getElementById('reg-wa').value.trim();
+      const username = document.getElementById('reg-username').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirmPassword = document.getElementById('reg-confirm-password').value;
+
+      if (username.includes(' ')) {
+        showToast('Username tidak boleh mengandung spasi.', 'error');
+        return;
+      }
+      if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+        showToast(`Username "${username}" sudah digunakan. Silakan pilih username lain.`, 'error');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('Password baru minimal 6 karakter.', 'error');
+        return;
+      }
+      if (password !== confirmPassword) {
+        showToast('Konfirmasi password tidak cocok.', 'error');
+        return;
+      }
+
+      const newClient = {
+        id: 'u' + Date.now(),
+        username,
+        password,
+        fullName,
+        whatsapp,
+        role: 'Client',
+        active: true
+      };
+
+      db.users.push(newClient);
+      state.prefillLoginUsername = username;
+      state.authMode = 'login';
+      showToast(`Akun Client "${username}" berhasil dibuat! Silakan masuk menggunakan username dan password baru Anda.`, 'success');
+      render();
     }
 
     function logout() {
       state.currentUser = null;
+      state.authMode = 'login';
       state.isMobileMode = false;
       state.mobileDrawerOpen = false;
       showToast('Anda telah keluar dari sesi Eternal Vow.', 'info');
@@ -610,6 +649,9 @@
       state.mobileDrawerOpen = false;
       if (page === 'MobileView') {
         state.isMobileMode = true;
+        if (state.currentUser?.role === 'Client') {
+          state.mobileSubTab = 'Calculator';
+        }
       } else {
         state.isMobileMode = false;
       }
@@ -627,6 +669,9 @@
 
     function toggleMobileSimulator() {
       state.isMobileMode = !state.isMobileMode;
+      if (state.isMobileMode && state.currentUser?.role === 'Client') {
+        state.mobileSubTab = 'Calculator';
+      }
       const visible = getVisibleProjects();
       if (visible.length > 0 && !visible.some(p => p.id === state.mobileProjectFilter)) {
         state.mobileProjectFilter = visible[0].id;
@@ -1019,12 +1064,16 @@
       const proj = db.projects.find(p => p.id === projectId);
       if (!proj) return;
       proj.status = newStatus;
-      showToast(`Status proyek ${proj.projectCode} diubah menjadi ${newStatus.replace('_', ' ')}.`, 'info');
+      showToast(`Status proyek ${proj.projectCode} diubah menjadi ${newStatus.replace('_', ' ')}.`, 'success');
       render();
     }
 
-    // 5. MICROFLOW: Master Package CRUD + ACT_MasterPackage_Delete Prevention
+    // 5. MICROFLOW: Master Package CRUD + ACT_MasterPackage_Delete Prevention (Admin Only)
     function openPackageModal(pkgId = null) {
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat mengelola Master Paket.', 'error');
+        return;
+      }
       const pkg = pkgId ? db.packages.find(p => p.id === pkgId) : null;
       const bodyHTML = `
         <form id="pkg-form" onsubmit="submitPackageForm(event, '${pkgId || ''}')" class="space-y-4">
@@ -1072,6 +1121,10 @@
 
     function submitPackageForm(e, pkgId) {
       e.preventDefault();
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat menyimpan Master Paket.', 'error');
+        return;
+      }
       const data = {
         name: document.getElementById('pkg-name').value.trim(),
         tier: document.getElementById('pkg-tier').value,
@@ -1095,6 +1148,10 @@
     }
 
     function deletePackage(pkgId) {
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat menghapus Master Paket.', 'error');
+        return;
+      }
       const inUse = db.projects.some(p => p.packageId === pkgId);
       if (inUse) {
         showToast('Validasi Mendix (ACT_MasterPackage_Delete): Paket tidak dapat dihapus karena sedang digunakan oleh proyek aktif!', 'error');
@@ -1146,6 +1203,10 @@
 
     // 6. MICROFLOW: Vendor CRUD + ACT_Vendor_Delete Prevention + Client "+ Pilih Vendor"
     function openVendorModal(vendorId = null) {
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat menambah atau mengubah Vendor.', 'error');
+        return;
+      }
       const v = vendorId ? db.vendors.find(x => x.id === vendorId) : null;
       const bodyHTML = `
         <form id="vendor-form" onsubmit="submitVendorForm(event, '${vendorId || ''}')" class="space-y-4">
@@ -1198,6 +1259,10 @@
 
     function submitVendorForm(e, vendorId) {
       e.preventDefault();
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat menyimpan data Vendor.', 'error');
+        return;
+      }
       const data = {
         vendorCode: document.getElementById('vnd-code').value.trim(),
         name: document.getElementById('vnd-name').value.trim(),
@@ -1220,6 +1285,10 @@
     }
 
     function deleteVendor(vendorId) {
+      if (state.currentUser?.role !== 'Admin') {
+        showToast('Akses ditolak: Hanya Administrator yang dapat menghapus Vendor.', 'error');
+        return;
+      }
       const usedInRAB = db.budgetItems.some(bi => bi.vendorId === vendorId);
       if (usedInRAB) {
         showToast('Validasi Mendix (ACT_Vendor_Delete): Vendor tidak dapat dihapus karena masih terdaftar pada item RAB proyek!', 'error');
@@ -1379,7 +1448,7 @@
               <input type="text" id="usr-fullname" required value="${u ? u.fullName : ''}" placeholder="Nama Lengkap Pengguna" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Peran (User Role) *</label>
               <select id="usr-role" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white">
@@ -1391,6 +1460,10 @@
             <div>
               <label class="block text-xs font-semibold text-gray-700 mb-1">Nomor WhatsApp *</label>
               <input type="text" id="usr-wa" required value="${u ? u.whatsapp : '0812'}" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Password Akun *</label>
+              <input type="text" id="usr-password" required value="${u ? u.password : 'EternalVow#2026'}" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono" />
             </div>
           </div>
         </form>
@@ -1408,10 +1481,11 @@
       const fullName = document.getElementById('usr-fullname').value.trim();
       const role = document.getElementById('usr-role').value;
       const whatsapp = document.getElementById('usr-wa').value.trim();
+      const password = document.getElementById('usr-password').value;
 
       if (userId) {
         const idx = db.users.findIndex(u => u.id === userId);
-        if (idx !== -1) db.users[idx] = { ...db.users[idx], fullName, role, whatsapp };
+        if (idx !== -1) db.users[idx] = { ...db.users[idx], fullName, role, whatsapp, password };
         showToast('Data akun pengguna berhasil diperbarui.', 'success');
       } else {
         if (db.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
@@ -1421,11 +1495,11 @@
         db.users.push({
           id: 'u' + Date.now(),
           username,
+          password,
           fullName,
           role,
           whatsapp,
-          active: true,
-          subtitle: `Akun ${role} baru`
+          active: true
         });
         showToast(`Akun ${username} berhasil dibuat.`, 'success');
       }
@@ -1466,99 +1540,133 @@
      * PAGE & COMPONENT RENDERERS
      *************************************************************************/
 
-    // A. LOGIN & ROLE SWITCHER VIEW
+    // A. LOGIN & NEW CLIENT REGISTRATION VIEW (CLEAN FORM WITHOUT CREDENTIAL HINTS)
     function renderLoginView() {
+      const isRegister = state.authMode === 'register';
+
       return `
-        <div class="min-h-screen flex flex-col lg:flex-row bg-ev-bg">
-          <!-- Left Branding & Login Form Column -->
-          <div class="lg:w-5/12 bg-ev-maroonDark text-white p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden">
-            <div class="relative z-10">
-              <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-ev-cream text-ev-maroonDark flex items-center justify-center font-serif text-2xl font-bold shadow">
-                  EV
+        <div class="min-h-screen flex items-center justify-center bg-ev-bg p-4 sm:p-6">
+          <div class="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-gray-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 fade-in">
+            <!-- Left Brand Identity Column -->
+            <div class="lg:col-span-5 bg-ev-maroonDark text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+              <div>
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl bg-ev-cream text-ev-maroonDark flex items-center justify-center font-serif text-2xl font-bold shadow">
+                    EV
+                  </div>
+                  <div>
+                    <h1 class="font-serif text-2xl font-bold tracking-tight text-white">Eternal Vow</h1>
+                    <p class="text-[11px] text-rose-200 tracking-widest uppercase">Wedding Studio Pro</p>
+                  </div>
                 </div>
+                <p class="font-serif italic text-xl text-ev-cream mt-8">Plan Beautifully, Spend Wisely</p>
+                <p class="text-xs sm:text-sm text-rose-100/80 mt-3 leading-relaxed">
+                  Portal manajemen perencanaan pernikahan terintegrasi untuk penyusunan Rencana Anggaran Biaya (RAB), kurasi vendor terpercaya, serta koordinasi checklist Hari-H berbasis Web & Mobile.
+                </p>
+              </div>
+
+              <div class="mt-8 pt-6 border-t border-rose-900/80 text-xs text-rose-200/75">
+                <p class="font-serif italic text-ev-cream/90">"Setiap detail hari istimewa Anda dirancang dengan presisi dan transparansi."</p>
+              </div>
+            </div>
+
+            <!-- Right Form Column (Sign In or Register New Client) -->
+            <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+              <!-- Mode Tabs -->
+              <div class="flex border-b border-gray-200 mb-6">
+                <button type="button" onclick="state.authMode='login'; render();" class="pb-3 px-4 text-sm font-bold border-b-2 transition ${!isRegister ? 'border-ev-crimson text-ev-crimson' : 'border-transparent text-gray-400 hover:text-gray-700'}">
+                  Masuk ke Portal
+                </button>
+                <button type="button" onclick="state.authMode='register'; render();" class="pb-3 px-4 text-sm font-bold border-b-2 transition ${isRegister ? 'border-ev-crimson text-ev-crimson' : 'border-transparent text-gray-400 hover:text-gray-700'}">
+                  Daftar Akun Client Baru
+                </button>
+              </div>
+
+              ${!isRegister ? `
                 <div>
-                  <h1 class="font-serif text-2xl font-bold tracking-tight text-white">Eternal Vow</h1>
-                  <p class="text-xs text-rose-200 tracking-widest uppercase">Wedding Studio Pro</p>
+                  <h2 class="font-serif text-2xl font-bold text-gray-900">Sign In</h2>
+                  <p class="text-xs text-gray-500 mt-1">Masukkan username dan password akun Anda untuk melanjutkan.</p>
+
+                  <form onsubmit="handleLoginFormSubmit(event)" class="mt-6 space-y-4">
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">Username *</label>
+                      <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username Anda" value="${state.prefillLoginUsername}" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm font-mono focus:border-ev-crimson focus:ring-1 focus:ring-ev-crimson outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">Password *</label>
+                      <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan password Anda" class="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-ev-crimson focus:ring-1 focus:ring-ev-crimson outline-none" />
+                    </div>
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-ev-crimson hover:bg-ev-crimsonHover text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2 mt-2">
+                      <i class="fa-solid fa-right-to-bracket"></i>
+                      <span>Masuk ke Sistem</span>
+                    </button>
+                  </form>
+
+                  <div class="mt-6 pt-5 border-t border-gray-100 text-center text-xs text-gray-600">
+                    Client baru belum memiliki akun?
+                    <button type="button" onclick="state.authMode='register'; render();" class="font-bold text-ev-crimson hover:underline ml-1">
+                      Buat Username & Password Baru →
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <p class="font-serif italic text-xl text-ev-cream mt-8">Plan Beautifully, Spend Wisely</p>
-              <p class="text-sm text-rose-100/80 mt-2 leading-relaxed">
-                Sistem informasi manajemen perencanaan pernikahan terintegrasi untuk kendali Rencana Anggaran Biaya (RAB), kurasi vendor B2B, serta koordinasi checklist Hari-H berbasis Web & Mobile.
-              </p>
-            </div>
+              ` : `
+                <div>
+                  <h2 class="font-serif text-2xl font-bold text-gray-900">Registrasi Akun Client Baru</h2>
+                  <p class="text-xs text-gray-500 mt-1">Buat username dan password baru sebelum memulai perencanaan pernikahan Anda.</p>
 
-            <!-- Formal Login Form -->
-            <form onsubmit="handleLoginFormSubmit(event)" class="relative z-10 my-8 bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 space-y-4">
-              <div class="text-xs font-semibold uppercase tracking-wider text-ev-cream">Sign In ke Portal Eternal Vow</div>
-              <div>
-                <label class="block text-xs text-rose-100 mb-1">Username</label>
-                <input type="text" id="login-username" required placeholder="Masukkan username (contoh: planner_nadia)" value="planner_nadia" class="w-full rounded-lg bg-white text-gray-900 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-ev-cream outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs text-rose-100 mb-1">Password</label>
-                <input type="password" required value="EternalVow2026!" class="w-full rounded-lg bg-white text-gray-900 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-ev-cream outline-none" />
-              </div>
-              <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white font-semibold text-sm shadow-lg transition flex items-center justify-center gap-2 border border-rose-400/30">
-                <i class="fa-solid fa-right-to-bracket"></i>
-                <span>Masuk ke Sistem</span>
-              </button>
-            </form>
-
-            <div class="relative z-10 text-xs text-rose-200/70">
-              ISYS6673003 — Digital Business Project • Mendix Studio Pro 10 Prototype
-            </div>
-          </div>
-
-          <!-- Right Demo Role Switcher Panel -->
-          <div class="lg:w-7/12 p-6 sm:p-12 flex flex-col justify-center max-w-3xl mx-auto w-full">
-            <div class="mb-6">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-ev-cream text-ev-crimson border border-ev-creamBorder">
-                <i class="fa-solid fa-bolt"></i> Demo User Role Switcher
-              </span>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900 mt-3">Pilih Akun Demo untuk Simulasi Role</h2>
-              <p class="text-sm text-gray-600 mt-1">
-                Klik salah satu kartu akun di bawah ini untuk langsung menguji pembatasan hak akses (RBAC) antara <strong>Admin</strong>, <strong>Wedding Planner</strong>, dan <strong>Client</strong>.
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 gap-3.5">
-              ${db.users.map(u => {
-                const roleStyles = {
-                  Admin: { border: 'border-rose-200 hover:border-ev-crimson', iconBg: 'bg-rose-50 text-ev-crimson', icon: 'fa-shield-halved' },
-                  Planner: { border: 'border-blue-200 hover:border-ev-navy', iconBg: 'bg-blue-50 text-ev-navy', icon: 'fa-clipboard-list' },
-                  Client: { border: 'border-emerald-200 hover:border-ev-green', iconBg: 'bg-emerald-50 text-ev-green', icon: 'fa-heart' }
-                };
-                const st = roleStyles[u.role] || roleStyles.Client;
-                return `
-                  <button onclick="loginWithUsername('${u.username}')" class="text-left bg-white rounded-xl p-4 sm:p-5 border-2 ${st.border} shadow-sm hover:shadow-md transition flex items-center justify-between gap-4 group">
-                    <div class="flex items-center gap-4">
-                      <div class="w-12 h-12 rounded-xl ${st.iconBg} flex items-center justify-center text-lg shrink-0">
-                        <i class="fa-solid ${st.icon}"></i>
+                  <form onsubmit="handleRegisterFormSubmit(event)" class="mt-5 space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Lengkap / Pasangan *</label>
+                        <input type="text" id="reg-fullname" required placeholder="Nama lengkap pasangan" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-ev-crimson outline-none" />
                       </div>
                       <div>
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="font-bold text-gray-900 text-base group-hover:text-ev-crimson transition">${u.fullName}</span>
-                          ${getRoleBadge(u.role)}
-                          <span class="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded">${u.username}</span>
-                        </div>
-                        <p class="text-xs text-gray-600 mt-1">${u.subtitle}</p>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nomor WhatsApp *</label>
+                        <input type="text" id="reg-wa" required placeholder="0812xxxxxxxx" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-ev-crimson outline-none" />
                       </div>
                     </div>
-                    <div class="text-gray-400 group-hover:text-ev-crimson group-hover:translate-x-1 transition shrink-0">
-                      <i class="fa-solid fa-arrow-right"></i>
+
+                    <div>
+                      <label class="block text-xs font-semibold text-gray-700 mb-1">Username Baru *</label>
+                      <input type="text" id="reg-username" required placeholder="Buat username baru (tanpa spasi)" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm font-mono focus:border-ev-crimson outline-none" />
                     </div>
-                  </button>
-                `;
-              }).join('')}
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Password Baru *</label>
+                        <input type="password" id="reg-password" required placeholder="Minimal 6 karakter" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-ev-crimson outline-none" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Konfirmasi Password Baru *</label>
+                        <input type="password" id="reg-confirm-password" required placeholder="Ulangi password baru" class="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm focus:border-ev-crimson outline-none" />
+                      </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 rounded-xl bg-ev-navy hover:bg-ev-navyHover text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2 mt-2">
+                      <i class="fa-solid fa-user-plus"></i>
+                      <span>Buat Akun Client Baru</span>
+                    </button>
+                  </form>
+
+                  <div class="mt-4 text-center text-xs text-gray-600">
+                    Sudah punya akun?
+                    <button type="button" onclick="state.authMode='login'; render();" class="font-bold text-ev-crimson hover:underline ml-1">
+                      Kembali ke Halaman Login
+                    </button>
+                  </div>
+                </div>
+              `}
             </div>
           </div>
         </div>
       `;
     }
 
-    // B. HOME OVERVIEW DASHBOARD
+    // B. HOME OVERVIEW DASHBOARD (Administrator & WeddingPlanner Only per Mendix Security)
     function renderHomeDashboard() {
+      if (state.currentUser.role === 'Client') {
+        return renderProjectsListPage();
+      }
       const visibleProjects = getVisibleProjects();
       const activeProjects = visibleProjects.filter(p => p.status !== 'Cancelled');
 
@@ -1743,12 +1851,10 @@
                 <option value="On_Going" ${state.projectStatusFilter === 'On_Going' ? 'selected' : ''}>On Going</option>
                 <option value="Completed" ${state.projectStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
               </select>
-              ${state.currentUser.role !== 'Client' ? `
-                <button onclick="openNewProjectModal()" class="px-4 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
-                  <i class="fa-solid fa-plus"></i>
-                  <span>Buat Proyek Baru</span>
-                </button>
-              ` : ''}
+              <button onclick="openNewProjectModal()" class="px-4 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>Buat Proyek Baru</span>
+              </button>
             </div>
           </div>
 
@@ -1911,9 +2017,15 @@
                   <h2 class="font-serif text-lg font-bold text-gray-900">Rincian Item Anggaran Biaya (BudgetItem)</h2>
                   <p class="text-xs text-gray-500">Setiap penambahan atau penghapusan item otomatis menghitung ulang alokasi RAB</p>
                 </div>
-                <button onclick="openAddBudgetItemModal('${project.id}')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
-                  <i class="fa-solid fa-plus mr-1.5"></i>Tambah Item RAB
-                </button>
+                ${isPlannerOrAdmin ? `
+                  <button onclick="openAddBudgetItemModal('${project.id}')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Tambah Item RAB
+                  </button>
+                ` : `
+                  <button onclick="navigateTo('Vendors')" class="px-3.5 py-2 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-semibold shadow-sm transition self-start sm:self-auto">
+                    <i class="fa-solid fa-store mr-1.5"></i>Pilih Vendor di Katalog
+                  </button>
+                `}
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -2029,8 +2141,8 @@
               <div class="divide-y divide-gray-200">
                 ${tasks.map(t => `
                   <div class="p-4 flex items-center justify-between gap-4 hover:bg-gray-50 transition">
-                    <label class="flex items-start gap-3.5 cursor-pointer flex-1">
-                      <input type="checkbox" ${t.isCompleted ? 'checked' : ''} onchange="toggleChecklistTask('${t.id}')" class="mt-1 w-4 h-4 rounded text-ev-green focus:ring-ev-green cursor-pointer" />
+                    <label class="flex items-start gap-3.5 ${isPlannerOrAdmin ? 'cursor-pointer' : 'cursor-default'} flex-1">
+                      <input type="checkbox" ${t.isCompleted ? 'checked' : ''} ${isPlannerOrAdmin ? `onchange="toggleChecklistTask('${t.id}')"` : 'disabled'} class="mt-1 w-4 h-4 rounded text-ev-green focus:ring-ev-green ${isPlannerOrAdmin ? 'cursor-pointer' : 'opacity-70'}" />
                       <div>
                         <div class="text-sm font-semibold ${t.isCompleted ? 'line-through text-gray-400' : 'text-gray-900'}">${t.title}</div>
                         <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-gray-500">
@@ -2052,9 +2164,9 @@
       `;
     }
 
-    // E. MASTER PACKAGES CATALOG PAGE
+    // E. MASTER PACKAGES CATALOG PAGE (Admin: Full CRUD | WeddingPlanner: Read-Only per Mendix Security)
     function renderPackagesPage() {
-      const canManage = state.currentUser.role === 'Admin' || state.currentUser.role === 'Planner';
+      const isAdmin = state.currentUser.role === 'Admin';
       const isClient = state.currentUser.role === 'Client';
 
       return `
@@ -2064,12 +2176,16 @@
               <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Master Paket Pernikahan</h1>
               <p class="text-sm text-gray-600 mt-0.5">Katalog paket pernikahan standar (Intimate & Classic Tier) dengan kapasitas tamu terukur</p>
             </div>
-            ${canManage ? `
+            ${isAdmin ? `
               <button onclick="openPackageModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Paket Baru</span>
               </button>
-            ` : ''}
+            ` : `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-semibold border border-gray-200 self-start sm:self-auto">
+                <i class="fa-solid fa-eye"></i> Read-Only Catalog (Pengelolaan Paket oleh Admin)
+              </span>
+            `}
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -2091,7 +2207,7 @@
                     <button onclick="selectPackageForClient('${pkg.id}')" class="w-full py-2.5 px-4 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-bold shadow-sm transition">
                       Pilih Paket & Buat Proyek
                     </button>
-                  ` : `
+                  ` : isAdmin ? `
                     <span class="text-xs font-semibold ${pkg.isActive ? 'text-ev-green' : 'text-gray-400'}">
                       <i class="fa-solid fa-circle text-[8px] mr-1"></i>${pkg.isActive ? 'Aktif' : 'Nonaktif'}
                     </span>
@@ -2099,6 +2215,11 @@
                       <button onclick="openPackageModal('${pkg.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">Edit</button>
                       <button onclick="deletePackage('${pkg.id}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-ev-danger">Hapus</button>
                     </div>
+                  ` : `
+                    <span class="text-xs font-semibold ${pkg.isActive ? 'text-ev-green' : 'text-gray-400'}">
+                      <i class="fa-solid fa-circle text-[8px] mr-1"></i>${pkg.isActive ? 'Paket Aktif' : 'Nonaktif'}
+                    </span>
+                    <span class="text-[11px] text-gray-400 italic">View Only</span>
                   `}
                 </div>
               </div>
@@ -2108,9 +2229,9 @@
       `;
     }
 
-    // F. VENDOR CURATION CATALOG PAGE
+    // F. VENDOR CURATION CATALOG PAGE (Admin: Full CRUD | WeddingPlanner: Read-Only | Client: + Pilih Vendor & Review)
     function renderVendorsPage() {
-      const canManage = state.currentUser.role === 'Admin' || state.currentUser.role === 'Planner';
+      const isAdmin = state.currentUser.role === 'Admin';
       const isClient = state.currentUser.role === 'Client';
       const categories = ['All', 'Venue', 'Catering', 'Decoration', 'MUA_Attire', 'Photo_Video', 'Entertainment'];
 
@@ -2125,11 +2246,15 @@
               <h1 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Katalog Vendor Mitra Terkurasi</h1>
               <p class="text-sm text-gray-600 mt-0.5">Direktori vendor terverifikasi dengan harga negosiasi B2B & ulasan klien</p>
             </div>
-            ${canManage ? `
+            ${isAdmin ? `
               <button onclick="openVendorModal()" class="px-4 py-2.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-sm font-semibold shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
                 <i class="fa-solid fa-plus"></i>
                 <span>Tambah Vendor Baru</span>
               </button>
+            ` : state.currentUser.role === 'Planner' ? `
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-semibold border border-gray-200 self-start sm:self-auto">
+                <i class="fa-solid fa-eye"></i> Read-Only Directory (Kurasi Vendor oleh Admin)
+              </span>
             ` : ''}
           </div>
 
@@ -2175,11 +2300,13 @@
                       <button onclick="addVendorToClientDraft('${v.id}')" class="px-3.5 py-1.5 rounded-lg bg-ev-crimson hover:bg-ev-crimsonHover text-white text-xs font-bold shadow-sm transition">
                         + Pilih Vendor
                       </button>
-                    ` : `
+                    ` : isAdmin ? `
                       <div class="flex items-center gap-1.5">
                         <button onclick="openVendorModal('${v.id}')" class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-700">Edit</button>
                         <button onclick="deleteVendor('${v.id}')" class="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-ev-danger">Hapus</button>
                       </div>
+                    ` : `
+                      <span class="text-[11px] text-gray-400 italic">View Only</span>
                     `}
                   </div>
                 </div>
@@ -2252,6 +2379,7 @@
     function renderMobileSimulator() {
       const visibleProjects = getVisibleProjects();
       const activeMobileProject = visibleProjects.find(p => p.id === state.mobileProjectFilter) || visibleProjects[0];
+      const canToggleMobileChecklist = state.currentUser.role === 'Admin' || state.currentUser.role === 'Planner';
       const tasks = activeMobileProject
         ? db.checklistTasks.filter(t =>
             t.projectId === activeMobileProject.id &&
@@ -2323,9 +2451,9 @@
                 <!-- Checklist Items -->
                 <div class="space-y-2.5">
                   ${tasks.map(t => `
-                    <label class="block bg-white rounded-xl border ${t.isCompleted ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'} p-3.5 shadow-sm cursor-pointer transition">
+                    <label class="block bg-white rounded-xl border ${t.isCompleted ? 'border-emerald-200 bg-emerald-50/30' : 'border-gray-200'} p-3.5 shadow-sm ${canToggleMobileChecklist ? 'cursor-pointer' : 'cursor-default'} transition">
                       <div class="flex items-start gap-3">
-                        <input type="checkbox" ${t.isCompleted ? 'checked' : ''} onchange="toggleChecklistTask('${t.id}')" class="mt-0.5 w-4 h-4 rounded text-ev-green focus:ring-ev-green" />
+                        <input type="checkbox" ${t.isCompleted ? 'checked' : ''} ${canToggleMobileChecklist ? `onchange="toggleChecklistTask('${t.id}')"` : 'disabled'} class="mt-0.5 w-4 h-4 rounded text-ev-green focus:ring-ev-green" />
                         <div class="flex-1 min-w-0">
                           <div class="text-xs font-bold ${t.isCompleted ? 'line-through text-gray-400' : 'text-gray-900'}">${t.title}</div>
                           <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[10px] text-gray-500">
@@ -2339,7 +2467,7 @@
                   `).join('')}
                 </div>
               ` : `
-                <!-- Quick Budget Simulator (Intimate = 300k/pax, Classic = 350k/pax) -->
+                <!-- Quick Budget Simulator -->
                 <div class="bg-ev-cream border border-ev-creamBorder rounded-xl p-3.5">
                   <div class="font-serif text-base font-bold text-ev-maroonDark">Quick Budget Simulator</div>
                   <p class="text-[11px] text-amber-950/80 mt-0.5">Simulasi cepat estimasi biaya pernikahan berdasarkan jumlah tamu & kategori paket.</p>
@@ -2354,19 +2482,13 @@
                   <div>
                     <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Pilih Paket Pernikahan</label>
                     <div class="grid grid-cols-2 gap-2.5">
-                      <label class="flex flex-col items-center justify-center gap-0.5 p-3 rounded-xl border ${state.mobileSimTier === 'Intimate' ? 'border-ev-crimson bg-rose-50/60 text-ev-crimson font-bold' : 'border-gray-200 text-gray-700'} cursor-pointer text-xs">
-                        <div class="flex items-center gap-1.5">
-                          <input type="radio" name="mob-tier-radio" value="Intimate" ${state.mobileSimTier === 'Intimate' ? 'checked' : ''} onchange="runMobileBudgetCalc()" class="text-ev-crimson" />
-                          <span>Intimate</span>
-                        </div>
-                        <span class="text-[10px] font-normal opacity-80">Rp 300.000 / pax</span>
+                      <label class="flex items-center justify-center gap-2 p-3 rounded-xl border ${state.mobileSimTier === 'Intimate' ? 'border-ev-crimson bg-rose-50/60 text-ev-crimson font-bold' : 'border-gray-200 text-gray-700'} cursor-pointer text-xs">
+                        <input type="radio" name="mob-tier-radio" value="Intimate" ${state.mobileSimTier === 'Intimate' ? 'checked' : ''} onchange="runMobileBudgetCalc()" class="text-ev-crimson" />
+                        <span>Intimate</span>
                       </label>
-                      <label class="flex flex-col items-center justify-center gap-0.5 p-3 rounded-xl border ${state.mobileSimTier === 'Classic' ? 'border-ev-crimson bg-rose-50/60 text-ev-crimson font-bold' : 'border-gray-200 text-gray-700'} cursor-pointer text-xs">
-                        <div class="flex items-center gap-1.5">
-                          <input type="radio" name="mob-tier-radio" value="Classic" ${state.mobileSimTier === 'Classic' ? 'checked' : ''} onchange="runMobileBudgetCalc()" class="text-ev-crimson" />
-                          <span>Classic</span>
-                        </div>
-                        <span class="text-[10px] font-normal opacity-80">Rp 350.000 / pax</span>
+                      <label class="flex items-center justify-center gap-2 p-3 rounded-xl border ${state.mobileSimTier === 'Classic' ? 'border-ev-crimson bg-rose-50/60 text-ev-crimson font-bold' : 'border-gray-200 text-gray-700'} cursor-pointer text-xs">
+                        <input type="radio" name="mob-tier-radio" value="Classic" ${state.mobileSimTier === 'Classic' ? 'checked' : ''} onchange="runMobileBudgetCalc()" class="text-ev-crimson" />
+                        <span>Classic</span>
                       </label>
                     </div>
                   </div>
@@ -2384,8 +2506,8 @@
                     <strong class="text-lg font-bold text-ev-crimson">${formatIDR(state.mobileSimResult.total)}</strong>
                   </div>
                   <div class="flex items-center justify-between">
-                    <span class="text-xs text-gray-600">Tarif Paket (${state.mobileSimTier}):</span>
-                    <strong class="text-sm font-bold text-gray-900">${formatIDR(state.mobileSimResult.perPax)} / pax</strong>
+                    <span class="text-xs text-gray-600">Kategori Paket Dipilih:</span>
+                    <strong class="text-sm font-bold text-gray-900">${state.mobileSimTier}</strong>
                   </div>
                 </div>
               `}
@@ -2411,11 +2533,11 @@
     function renderAppShell() {
       const user = state.currentUser;
 
-      // Navigation Menu filtered by User Role
+      // Navigation Menu strictly aligned with Mendix Navigation Security
       const menuItems = [
-        { id: 'Home', label: 'Home', icon: 'fa-house', roles: ['Admin', 'Planner', 'Client'] },
+        { id: 'Home', label: 'Home', icon: 'fa-house', roles: ['Admin', 'Planner'] },
         { id: 'Projects', label: 'Proyek Pernikahan', icon: 'fa-heart', roles: ['Admin', 'Planner', 'Client'] },
-        { id: 'Packages', label: 'Master Paket', icon: 'fa-box-open', roles: ['Admin', 'Planner', 'Client'] },
+        { id: 'Packages', label: 'Master Paket', icon: 'fa-box-open', roles: ['Admin', 'Planner'] },
         { id: 'Vendors', label: 'Katalog Vendor', icon: 'fa-store', roles: ['Admin', 'Planner', 'Client'] },
         { id: 'Users', label: 'Manajemen Akun', icon: 'fa-users-gear', roles: ['Admin'] },
         { id: 'MobileView', label: 'Mobile View', icon: 'fa-mobile-screen-button', roles: ['Admin', 'Planner', 'Client'] }
@@ -2429,7 +2551,7 @@
         case 'Packages': activeContent = renderPackagesPage(); break;
         case 'Vendors': activeContent = renderVendorsPage(); break;
         case 'Users': activeContent = renderUsersPage(); break;
-        default: activeContent = renderHomeDashboard();
+        default: activeContent = user.role === 'Client' ? renderProjectsListPage() : renderHomeDashboard();
       }
 
       const sidebarNavHTML = `
